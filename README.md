@@ -1,29 +1,49 @@
-# Factura 606
+# Factura 606 · v8
 
-Para contadores: varios clientes de iguala, escaneo en ráfaga, revisión en cola y Excel en el orden de la herramienta 606 de la DGII.
+Una PWA para contadores con varios clientes de iguala. Lee las facturas electrónicas (e-CF) **sin IA y sin servidores**, avisa de lo que hay que revisar y arma el **Excel para copiar y pegar en la herramienta Formato 606 de la DGII**.
 
-PWA para leer facturas dominicanas **sin IA** y preparar el **Formato 606** de la DGII. Es gratis y no necesita claves API.
-
-## Cómo lee las facturas (en este orden)
-1. **Código QR del e-CF** con la cámara en vivo o desde una foto/PDF. Usa el lector nativo del navegador o **jsQR** (código abierto). Del QR salen el RNC del emisor, el e-NCF, la fecha y el monto total.
-2. **OCR** con **Tesseract.js** (código abierto) si la factura no tiene QR. Busca el RNC, el NCF, la fecha, el subtotal, el ITBIS, la propina y el total con reglas. Si es un PDF con texto, lo lee directo con **pdf.js**, sin OCR.
-3. **Manual** si las dos fallan: se abre el formulario vacío para escribirla.
-
-El botón **Desglosar ITBIS 18%** calcula la base, el ITBIS y la propina a partir del total. Es útil para las facturas leídas por QR, que no traen el desglose.
+## Cómo se usa
+1. **Clientes:** cada cliente es una carpeta con su RNC.
+2. **Escanear:**
+   - **QR en ráfaga** con la cámara: una e-CF tras otra. El QR trae el total pero no el ITBIS, así que en el panel se compara el ITBIS con la factura que se tiene en la mano (o se escribe si trae productos exentos).
+   - **PDF o fotos** en lote: del PDF del e-CF sale el ITBIS exacto. En las fotos, la app lee el QR y además el texto (OCR) para sacar el ITBIS. Si el total del texto no cuadra con el del QR, el ITBIS queda como *estimado* y se marca para confirmar.
+   - **A mano**, con “Guardar y otra”.
+3. **Revisar:** solo lo que la app marca. Por ejemplo: un e-NCF inválido, una factura de consumo (E32), una factura a nombre de otro RNC, una duplicada, retenciones sin fecha de pago o un ITBIS estimado. A los servicios de personas físicas les sugiere las retenciones (100 % del ITBIS y 10 % de ISR).
+4. **Exportar → Descargar Excel.** En el Excel:
+   - Copia `C4:C6` (RNC, período y cantidad) y pégalo en la herramienta en `C4` con **Pegado especial → Valores**. Pulsa **Inicio**.
+   - Copia el **rango amarillo** (`B12:Z…`, ya viene seleccionado) y pégalo en la herramienta en `B12` con **Pegado especial → Valores**.
+   - En la herramienta pulsa **Validar** y genera el archivo.
 
 ## Publicar en GitHub Pages
-1. Crea un repositorio nuevo en GitHub (por ejemplo `factura606`).
-2. Sube todos los archivos de esta carpeta (**Add file → Upload files**).
-3. Ve a **Settings → Pages**, en *Source* elige **Deploy from a branch**, rama `main`, carpeta `/ (root)`.
-4. En 1–2 minutos estará en `https://TU-USUARIO.github.io/factura606/`. GitHub Pages usa HTTPS, que la cámara necesita.
-5. En el celular, abre el menú del navegador → **Agregar a pantalla de inicio / Instalar app**.
-6. Toca ⚙ y pon tu RNC. Así el lector no lo confunde con el del suplidor.
+1. Sube **todos** los archivos a la raíz del repositorio. Van sueltos, sin carpetas: así se pueden arrastrar de una vez en **Add file → Upload files**.
+2. Ve a **Settings → Pages → Deploy from a branch**, rama `main`, carpeta `/ (root)`.
+3. En el celular, abre el enlace e **instala la app** (Agregar a pantalla de inicio). Instalada, el navegador protege los datos y no los borra.
+4. En **Ajustes → Preparar para usar sin internet**, se descargan de una vez los lectores (unos 12 MB).
 
-## Notas
-- Necesita internet: las librerías se descargan de jsDelivr la primera vez. El OCR descarga unos 2 MB de datos del idioma español.
-- Para mejor OCR: buena luz, la factura plana y la foto derecha y cerca.
-- Revisa siempre los datos antes de exportar.
-- Valida el TXT con la herramienta de pre-validación de la DGII antes de enviarlo. Si la DGII cambia el formato, ajusta `fila606()` en `app.js`.
-- Las reglas del OCR están en `extraerDeTexto()` en `lector.js`, por si quieres adaptarlas a tus suplidores frecuentes.
-- Los datos se guardan en el navegador del dispositivo. Usa **Respaldo** a menudo.
-- Cuando actualices archivos, cambia `CACHE = "f606-v2"` en `sw.js` (v3, v4…).
+## Datos
+- Se guardan en el navegador del equipo (IndexedDB), sin el límite de 5 MB de la versión anterior. Al abrir la v7, los datos de la v6 pasan solos.
+- **Ajustes → Pasar los datos a otro equipo:** envía un archivo por WhatsApp o por correo. En el otro equipo se abre con **Recibir datos**: agrega lo nuevo, actualiza lo que se cambió después y quita lo que se borró.
+- La app avisa en Inicio cuando pasan 7 días sin un respaldo.
+
+## Para quien mantenga el código
+| Archivo | Qué hace |
+|---|---|
+| `reglas606.js` | Reglas fiscales: validaciones, ITBIS por adelantar, sugerencias, columnas de la herramienta y armado del Excel. No toca la pantalla. |
+| `lector.js` | Lectura: QR, pdf.js, OCR con Tesseract y reglas para sacar los datos del texto (`extraerDeTexto`). |
+| `catalogos.js` | Catálogos de la DGII (tipos de gasto, formas de pago, retenciones, tipos de e-CF). |
+| `xlsx.js` | Generador mínimo de `.xlsx`, sin librerías. |
+| `app.js` | Pantalla, almacenamiento, respaldo y sincronización. |
+| `jsQR.js`, `tesseract*.js`, `spa.traineddata.gz`, `pdf*.js` | Librerías para leer sin internet: jsQR, Tesseract.js (con el idioma español) y pdf.js. Sus licencias están en `LICENSE-*.txt`. |
+| `pruebas.html`, `pruebas-casos.js`, `pruebas-correr.js` | 44 casos. Ábrelos en el navegador (`pruebas.html`) o córrelos con `node pruebas-correr.js`. |
+
+- Si la DGII cambia las columnas, ajusta `COLS_DGII` en `reglas606.js` y corre las pruebas.
+- Cuando publiques cambios, sube la versión en `app.js` (`VERSION_APP`), en `sw.js` (`VERSION`) y en `index.html` (`data-version` y los `?v=`). Las tres deben ser iguales.
+- Casilla 15 (ITBIS por adelantar) = ITBIS facturado − ITBIS llevado al costo, según el instructivo de la DGII (julio 2025). No se restan ni el ITBIS retenido ni el sujeto a proporcionalidad. La herramienta la calcula sola al pulsar **Validar**.
+- En pagos al exterior (E47) la casilla 1 lleva el RNC del propio cliente, y no se llenan ITBIS retenido, proporcionalidad, ITBIS al costo, ISR percibido, selectivo, otros impuestos ni propina (manual de llenado de la DGII, feb. 2026).
+- Fecha límite: día 15 del mes siguiente; si cae sábado o domingo, la app la pasa al lunes (los feriados no se calculan). Máximo 10,000 facturas por envío. Si un cliente no tuvo compras, el 606 se envía en cero en la Oficina Virtual (Declaraciones en cero).
+- Revisado contra la herramienta oficial “Formato de Envío 606 (NG 07-2018 y 05-2019), Versión 2025”: encabezado en C4:C6, facturas desde B12 (B a Z) y textos de las listas iguales a los de la herramienta. Hay que pulsar **Inicio** antes de pegar las facturas, porque la hoja está protegida hasta entonces.
+
+## Diseño y movimiento (v8)
+- Letras: **Bricolage Grotesque** (títulos y cifras), **Plus Jakarta Sans** (texto) y **JetBrains Mono** (RNC y e-NCF), de Google Fonts. El service worker las guarda para usarlas sin internet.
+- Colores y sombras en variables al inicio de `styles.css`. Las animaciones están al final, en la sección **Movimiento**; las que necesitan JavaScript están en `app.js`, sección **Movimiento** (`animarEntrada`, `contarCifras`, `moverIndicador`, `celebrar`).
+- Si el celular tiene activado "reducir movimiento", la app no anima nada.

@@ -36,6 +36,19 @@ const TIPOS_RET_ISR = {
   "09": "Retenciones subsector de ganadería de carne bovina",
 };
 
+// Tipos de comprobante fiscal electrónico (e-CF) que pueden ir en el 606
+const TIPOS_ECF = {
+  E31: "Crédito fiscal",
+  E32: "Consumo",
+  E33: "Nota de débito",
+  E34: "Nota de crédito",
+  E41: "Compras",
+  E43: "Gastos menores",
+  E44: "Regímenes especiales",
+  E45: "Gubernamental",
+  E47: "Pagos al exterior",
+};
+
 // Textos exactos de las listas de la herramienta 606 de la DGII (versión 2025).
 // La herramienta solo lee los 2 primeros caracteres, pero así se ve igual que su lista.
 const DGII_TIPOS = {
@@ -56,7 +69,7 @@ const DGII_PAGOS = {
 "02": "02 - CHEQUES/TRANSFERENCIAS/DEPÓSITO",
 "03": "03 - TARJETA CRÉDITO/DÉBITO",
 "04": "04 - COMPRA A CREDITO",
-"05": "05 -  PERMUTA",
+"05": "05 -\u00a0 PERMUTA",
 "06": "06 - NOTA DE CREDITO",
 "07": "07 - MIXTO"
 };

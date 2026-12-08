@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pruebas · Factura 606</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; background: #E4E9EE; color: #1B1D22; margin: 0; padding: 24px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  #resumen { font-weight: 700; margin: 0 0 16px; }
+  ul { list-style: none; padding: 0; margin: 0; background: #fff; border-radius: 16px; overflow: hidden; }
+  li { padding: 10px 16px; border-top: 1px solid #D3D9E0; }
+  li:first-child { border-top: 0; }
+  li.ok::before { content: "✓ "; color: #157347; font-weight: 800; }
+  li.mal { background: #FFF1EA; }
+  li.mal::before { content: "✗ "; color: #B93815; font-weight: 800; }
+  li small { display: block; color: #B93815; font-family: ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pruebas de Factura 606</h1>
+  <p id="resumen"></p>
+  <ul id="lista"></ul>
+</main>
+<script src="catalogos.js"></script>
+<script src="reglas606.js"></script>
+<script src="lector.js"></script>
+<script src="xlsx.js"></script>
+<script src="pruebas-casos.js"></script>
+<script>
+  const res = correrPruebas(), mal = res.filter((r) => !r.ok).length;
+  document.getElementById("resumen").textContent = mal ? `${mal} de ${res.length} pruebas fallaron` : `Las ${res.length} pruebas pasaron`;
+  document.getElementById("resumen").style.color = mal ? "#B93815" : "#157347";
+  const ul = document.getElementById("lista");
+  for (const r of res) {
+    const li = document.createElement("li");
+    li.className = r.ok ? "ok" : "mal"; li.textContent = r.nombre;
+    if (!r.ok) { const s = document.createElement("small"); s.textContent = r.error; li.appendChild(s); }
+    ul.appendChild(li);
+  }
+</script>
+</body>
+</html>

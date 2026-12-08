@@ -3,14 +3,34 @@
 //   1) Código QR de la factura electrónica (e-CF)  → BarcodeDetector nativo o jsQR (código abierto)
 //   2) OCR del texto impreso                       → Tesseract.js (código abierto) + reglas
 //   3) PDF con texto                               → pdf.js (código abierto), sin OCR
-// Las librerías se cargan desde CDN solo cuando se necesitan.
+// Las librerías vienen sueltas junto a la app (funcionan sin internet). Si faltan, se bajan de jsDelivr.
 
-const CDN = {
-  jsqr: "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js",
-  tesseract: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
-  pdfjs: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
-  pdfworker: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
+const LIB = {
+  jsqr: ["jsQR.js", "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"],
+  tesseract: ["tesseract.min.js", "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"],
+  pdfjs: ["pdf.min.js", "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"],
+  pdfworker: ["pdf.worker.min.js", "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"],
 };
+// Todo lo que hace falta para leer sin internet (el service worker lo guarda al usarlo o al precargar)
+const ARCHIVOS_LIB = ["jsQR.js", "tesseract.min.js", "tesseract-worker.min.js",
+  "tesseract-core-simd-lstm.wasm.js", "tesseract-core-lstm.wasm.js",
+  "spa.traineddata.gz", "pdf.min.js", "pdf.worker.min.js"];
+const absURL = (p) => new URL(p, document.baseURI).href;
+const _origenLib = {};
+async function cargarLib(nombre) {
+  const [local, cdn] = LIB[nombre];
+  try { await cargarScript(local); _origenLib[nombre] = "local"; }
+  catch { await cargarScript(cdn); _origenLib[nombre] = "cdn"; }
+}
+async function precargarLibs(onProgreso) {
+  let i = 0;
+  for (const a of ARCHIVOS_LIB) {
+    const r = await fetch(a, { cache: "no-cache" });
+    if (!r.ok) throw new Error("Falta " + a);
+    await r.arrayBuffer();
+    if (onProgreso) onProgreso(++i / ARCHIVOS_LIB.length);
+  }
+}
 
 const _scripts = {};
 function cargarScript(url) {
@@ -43,7 +63,7 @@ async function buscarQR(canvas) {
   if (det) {
     try { const r = await det.detect(canvas); if (r.length) return r[0].rawValue; } catch {}
   }
-  await cargarScript(CDN.jsqr);
+  await cargarLib("jsqr");
   // Probar varias escalas: el QR puede ser pequeño dentro de la foto
   for (const max of [1600, 2400, 1000]) {
     const c = escalar(canvas, max);
@@ -104,8 +124,8 @@ async function imagenACanvas(file) {
 }
 
 async function pdfACanvasYTexto(file) {
-  await cargarScript(CDN.pdfjs);
-  pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfworker;
+  await cargarLib("pdfjs");
+  pdfjsLib.GlobalWorkerOptions.workerSrc = _origenLib.pdfjs === "local" ? absURL(LIB.pdfworker[0]) : LIB.pdfworker[1];
   const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
   const pag = await pdf.getPage(1);
   const vp = pag.getViewport({ scale: 2.5 });
@@ -132,11 +152,16 @@ async function pdfACanvasYTexto(file) {
 // ============ OCR ============
 let _worker;
 async function ocr(canvas, onProgreso) {
-  await cargarScript(CDN.tesseract);
+  await cargarLib("tesseract");
   if (!_worker) {
-    _worker = Tesseract.createWorker("spa", 1, {
-      logger: (m) => { if (m.status === "recognizing text" && _worker._cb) _worker._cb(m.progress); },
+    const opciones = { logger: (m) => { if (m.status === "recognizing text" && _worker._cb) _worker._cb(m.progress); } };
+    if (_origenLib.tesseract === "local") Object.assign(opciones, {
+      workerPath: absURL("tesseract-worker.min.js"),
+      corePath: absURL("./"), // Tesseract le agrega el nombre del archivo del núcleo
+      langPath: absURL("./").replace(/\/$/, ""), // Tesseract le agrega "/spa.traineddata.gz"
     });
+    _worker = Tesseract.createWorker("spa", 1, opciones);
+    _worker.catch(() => { _worker = null; });
   }
   const w = await _worker;
   _worker._cb = onProgreso;
@@ -215,7 +240,7 @@ function buscarNCFs(texto) {
     if (letra === "8") letra = "B";
     const ncf = letra + tipo + sec;
     const ok = (letra === "B" && sec.length === 8 && /^(01|02|03|04|11|12|13|14|15|17)$/.test(tipo)) ||
-               (letra === "E" && sec.length === 10 && /^(31|32|33|34|41|42|43|44|45|47)$/.test(tipo));
+               (letra === "E" && sec.length === 10 && /^(31|32|33|34|41|43|44|45|47)$/.test(tipo));
     if (ok) res.push({ ncf, pos: m.index });
   }
   return res;
@@ -224,7 +249,7 @@ function buscarNCFs(texto) {
 function extraerDeTexto(texto, rncPropio) {
   const lineas = texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const LU = lineas.map((l) => l.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, ""));
-  const out = { origen: "OCR", rnc: "", ncf: "", ncfMod: "", fecha: "", subtotal: 0, itbis: 0, propina: 0, total: 0, itbisRet: 0, suplidor: "" };
+  const out = { origen: "OCR", rnc: "", rncComprador: "", ncf: "", ncfMod: "", fecha: "", subtotal: 0, itbis: 0, itbisLeido: false, propina: 0, total: 0, itbisRet: 0, suplidor: "" };
 
   // --- NCF ---
   const ncfs = [];
@@ -254,6 +279,9 @@ function extraerDeTexto(texto, rncPropio) {
   const elegido = candidatos.find((c) => c.etiquetada && !c.cliente) ||
                   candidatos.find((c) => !c.cliente && c.i < lineas.length / 3);
   if (elegido) out.rnc = elegido.d;
+  // RNC del comprador, si es distinto al del cliente (el del cliente se descarta arriba)
+  const comprador = candidatos.find((c) => c.cliente && c.d !== out.rnc);
+  if (comprador) out.rncComprador = comprador.d;
 
   // --- Nombre del suplidor: primera línea con letras, arriba del todo ---
   out.suplidor = (lineas.slice(0, 5).find((l) => /[A-Za-zÁÉÍÓÚÑ]{3,}/.test(l) && !/RNC|FACTURA|NCF|TEL|FECHA/i.test(l)) || "").slice(0, 60);
@@ -272,6 +300,7 @@ function extraerDeTexto(texto, rncPropio) {
 
   // --- Montos ---
   let itbisTotal = null, itbisUlt = null, totales = [];
+  const subPartes = [];
   LU.forEach((l, i) => {
     if (/DESCUENTO|CAMBIO|EFECTIVO RECIB|DEVUELTA|PAGADO CON/.test(l)) return;
     if (/ITBIS|I\.T\.B\.I\.S|\bIVA\b/.test(l)) {
@@ -282,7 +311,11 @@ function extraerDeTexto(texto, rncPropio) {
       else itbisUlt = v;
       return;
     }
-    if (/SUB\s*-?\s*TOTAL/.test(l)) { const v = montoEtiquetado(LU, i); if (v != null) out.subtotal = v; return; }
+    if (/SUB\s*-?\s*TOTAL/.test(l)) {
+      const v = montoEtiquetado(LU, i); if (v == null) return;
+      if (/GRAVAD|EXENT/.test(l)) subPartes.push(v); else out.subtotal = v; // los e-CF traen gravado y exento por separado
+      return;
+    }
     if (/PROPINA|LEY\s*10|10\s*%\s*(DE\s*)?(LEY|SERV)|SERVICIO\s*10|CARGO\s*(POR\s*)?SERVICIO/.test(l)) {
       const v = montoEtiquetado(LU, i); if (v != null) out.propina = v; return;
     }
@@ -291,10 +324,30 @@ function extraerDeTexto(texto, rncPropio) {
     }
   });
   out.itbis = itbisTotal != null ? itbisTotal : itbisUlt != null ? itbisUlt : 0;
+  out.itbisLeido = itbisTotal != null || itbisUlt != null;
   out.total = totales.length ? Math.max(...totales) : 0;
+  if (!out.subtotal && subPartes.length) out.subtotal = Math.round(subPartes.reduce((s, v) => s + v, 0) * 100) / 100;
   if (!out.subtotal && out.total) {
     const s = Math.round((out.total - out.itbis - out.propina) * 100) / 100;
     if (s > 0) out.subtotal = s;
+  }
+  return out;
+}
+
+// ============ QR + texto de la misma factura ============
+// El QR trae el total pero no el ITBIS. Si el texto (PDF u OCR) trae un total que cuadra con el del QR
+// y un ITBIS creíble, se usa ese ITBIS; si no, queda como estimado para confirmarlo.
+function combinarQRyTexto(q, t) {
+  const out = Object.assign({}, q, { itbisEstimado: true });
+  if (!t) return out;
+  if (!out.suplidor && t.suplidor) out.suplidor = t.suplidor;
+  if (!out.fecha && t.fecha) out.fecha = t.fecha;
+  if (!out.rncComprador && t.rncComprador) out.rncComprador = t.rncComprador;
+  const tot = q.total, r = (x) => Math.round(x * 100) / 100;
+  const cuadra = (x) => x > 0 && Math.abs(x - tot) <= 1;
+  const base = r(tot - t.itbis - t.propina);
+  if (tot && t.itbisLeido && (cuadra(t.total) || cuadra(r(t.subtotal + t.itbis + t.propina))) && base > 0 && t.itbis <= base * 0.185) {
+    out.itbis = t.itbis; out.propina = t.propina; out.subtotal = base; out.itbisEstimado = false;
   }
   return out;
 }
@@ -307,7 +360,7 @@ async function escanerEnVivo(video, alDetectar, debeSeguir) {
   video.srcObject = stream;
   await video.play();
   const det = await detectorNativo();
-  if (!det) await cargarScript(CDN.jsqr);
+  if (!det) await cargarLib("jsqr");
   const c = document.createElement("canvas"), ctx = c.getContext("2d", { willReadFrequently: true });
   const parar = () => { stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; };
   const ciclo = async () => {
@@ -330,4 +383,4 @@ async function escanerEnVivo(video, alDetectar, debeSeguir) {
   return parar;
 }
 
-if (typeof module !== "undefined") module.exports = { extraerDeTexto, interpretarQR, aNum, fechaISO, buscarNCFs };
+if (typeof module !== "undefined") module.exports = { extraerDeTexto, interpretarQR, combinarQRyTexto, aNum, fechaISO, buscarNCFs };

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-version="2026.11.18-6">
+<html lang="es" data-version="2026.12.08-8">
 <head>
 <meta charset="utf-8">
 <script>
@@ -35,14 +35,15 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Factura 606</title>
-<meta name="theme-color" content="#E4E9EE">
+<meta name="theme-color" content="#F1F2F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0D12" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026.11.18-6">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=2026.12.08-8">
 </head>
 <body>
 
@@ -79,10 +80,11 @@
   <!-- ================= INICIO ================= -->
   <section class="vista" id="v-inicio" hidden>
     <div class="hero">
-      <p class="hero-sub">606 de</p>
+      <p class="hero-sub">606 de <span id="heroAnio"></span></p>
       <h1 class="hero-mes" id="heroMes"></h1>
     </div>
     <div class="pills" id="pills"></div>
+    <div id="avisoRespaldo"></div>
     <div class="bloques" id="cifras"></div>
     <div class="pila" id="pila"></div>
     <a class="mas-carpetas" href="#clientes" id="masCarpetas" hidden></a>
@@ -109,12 +111,12 @@
     <div class="modos">
       <button class="modo principal" id="mRafaga">
         <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg>
-        <span><b>Escanear QR en ráfaga</b><small>Una factura tras otra sin salir de la cámara</small></span>
+        <span><b>Escanear QR en ráfaga</b><small>Una e-CF tras otra sin salir de la cámara. Confirmas el ITBIS con la factura en la mano.</small></span>
       </button>
       <div class="modos-sec">
       <label class="modo" for="fileLote">
-        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        <span><b>Fotos o PDF</b><small>Varias a la vez, se leen solas</small></span>
+        <svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6"/></svg>
+        <span><b>PDF o fotos</b><small>Varios a la vez. Del PDF del e-CF sale el ITBIS exacto</small></span>
       </label>
       <input type="file" id="fileLote" accept="image/*,application/pdf" multiple hidden>
       <button class="modo" id="mManual">
@@ -139,9 +141,10 @@
     <div class="chips" id="chips">
       <button class="chip" data-f="todas">Todas</button>
       <button class="chip" data-f="avisos">Por revisar</button>
+      <button class="chip" data-f="estimado">ITBIS estimado</button>
       <button class="chip" data-f="QR">QR</button>
-      <button class="chip" data-f="OCR">OCR</button>
-      <button class="chip" data-f="Manual">Manual</button>
+      <button class="chip" data-f="OCR">Texto</button>
+      <button class="chip" data-f="Manual">A mano</button>
     </div>
     <div class="resumen-lista" id="pieLista"></div>
     <div class="tabla-cab" aria-hidden="true"><span></span><span>Suplidor y NCF</span><span>Fecha</span><span>Tipo</span><span class="der">ITBIS</span><span class="der">Total</span></div>
@@ -151,8 +154,8 @@
   <!-- ================= EXPORTAR ================= -->
   <section class="vista" id="v-exportar" hidden>
     <h1 class="titulo-vista" id="expTitulo"></h1>
-    <div class="card rango">
-      <div class="rango-cab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>Período a exportar</b></div>
+    <details class="card rango" id="rangoCard">
+      <summary class="rango-cab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>Período</b><span id="rangoTxt"></span><em>Cambiar</em></summary>
       <div class="par">
         <label class="campo"><span>Desde</span><select id="expDesde"></select></label>
         <label class="campo"><span>Hasta</span><select id="expHasta"></select></label>
@@ -164,46 +167,65 @@
         <button class="chip" data-r="anio">Este año</button>
         <button class="chip" data-r="pasado">Año pasado</button>
       </div>
-    </div>
-    <div class="bloque excel-todos">
-      <h2 class="seccion-tit"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumen general</h2>
-      <p class="nota-izq" id="expTodosTxt" hidden></p>
-      <div class="tabla" id="listaExcel"></div>
-      <button class="btn ancho" id="btnXlsxTodos">Descargar el Excel de todos</button>
-    </div>
+    </details>
+    <div class="vacio" id="expSinCliente" hidden><p>Elige un cliente en la tabla de abajo para ver su Excel.</p></div>
 
     <div id="expCliente">
-    <h2 class="sub-vista" id="expClienteNombre"></h2>
-    <ul class="checklist" id="checklist"></ul>
-
-    <div class="export-principal">
-      <div>
-        <h3><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg>Pasar a la herramienta 606 de la DGII</h3>
-        <p>El Excel tiene la misma distribución de la herramienta: el encabezado en C4 y C5, y las facturas desde la fila 12 en las columnas B a Z.</p>
-        <p class="nota-rango" id="notaRango" hidden></p>
+      <!-- La carpeta del cliente con el Excel -->
+      <div class="excel-hero" id="expHero">
+        <div class="eh-tab"><span id="expHeroTab"></span><button type="button" class="eh-cambiar" id="expCambiar">Cambiar</button></div>
+        <div class="eh-cuerpo"><div class="eh-hoja">
+          <div class="eh-cab">
+            <span class="eh-ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></span>
+            <div><h2>Excel para la herramienta 606</h2><p id="expResumen"></p></div>
+          </div>
+          <ul class="checklist" id="checklist"></ul>
+          <p class="nota-rango" id="notaRango" hidden></p>
+          <button class="btn excel grande" id="btnXlsx">Descargar Excel</button>
+        </div></div>
       </div>
-      <ol class="pasos-dgii">
-        <li><span><b>Encabezado.</b> Copia el encabezado y pégalo en la celda <b>C4</b> de la herramienta. Se llenan el RNC (C4) y el período (C5).</span>
-          <button class="btn sec chico" id="btnCopiarCab">Copiar encabezado</button></li>
-        <li><span><b>Cantidad de registros.</b> Escribe en <b>C6</b> la cantidad (este período tiene <b id="expCuenta"></b>) y pulsa <b>Inicio</b>.</span></li>
-        <li><span><b>Facturas.</b> Haz clic en <b>B12</b> y pega las filas con <b>Pegado especial → Valores</b> (Ctrl+Alt+V y luego V), para no borrar las listas de la herramienta.</span>
-          <button class="btn sec chico" id="btnCopiar">Copiar filas</button></li>
-        <li><span><b>Completa y valida.</b> Llena las casillas que faltan, pulsa <b>Validar</b> y luego <b>Generar archivo</b>.</span></li>
-      </ol>
-      <div class="fila-btn"><button class="btn excel" id="btnXlsx"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>Descargar Excel</button></div>
-      <details class="formato">
-        <summary>Casillas que se llenan solas</summary>
-        <div class="casillas" id="casillas"></div>
-        <button type="button" class="btn fantasma chico" id="btnCasillasDef">Restablecer (1-4, 6, 8, 9, 11, 13 y 23)</button>
+
+      <!-- Cómo pasarlo -->
+      <div class="guia">
+        <h2 class="sub-vista">Cómo pasarlo a la herramienta de la DGII</h2>
+        <div class="guia-cuerpo">
+          <ol class="pasos-dgii">
+            <li><span><b>Abre el Excel</b> que descargaste y la herramienta <b>Formato 606</b> de la DGII.</span></li>
+            <li><span><b>Encabezado.</b> En el Excel copia <code>C4:C6</code> (RNC <code id="pRnc"></code>, período <code id="pPer"></code> y cantidad <code id="pCant"></code>) y pégalo en la herramienta en <code>C4</code> con <b>Pegado especial → Valores</b>. Pulsa <b>Inicio</b>: la herramienta habilita esa cantidad de filas.</span></li>
+            <li><span><b>Facturas.</b> Copia el rango amarillo <code class="amarillo" id="pRango"></code> (ya viene seleccionado al abrir el Excel).</span></li>
+            <li><span><b>Pega</b> en la herramienta en <code>B12</code> con <b>Pegado especial → Valores</b> (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd>, luego <kbd>V</kbd> y <kbd>Enter</kbd>). Así no se borran las listas de la herramienta.</span></li>
+            <li><span>Pulsa <b>Validar</b> (llena solas las casillas 10 y 15 y muestra los errores en “Estatus”), luego <b>Generar Archivo</b> y sube el TXT en la Oficina Virtual: <b>Enviar Archivos → 606</b>. La DGII lo valida en unos 30 minutos; míralo en <b>Consulta Envíos 606</b>.</span></li>
+          </ol>
+          <div class="mini-hoja" id="miniHoja" aria-hidden="true"></div>
+        </div>
+        <div class="atajo">
+          <span><b>¿Sin abrir el Excel?</b> Copia lo mismo directo desde aquí: primero el encabezado (pégalo en C4) y luego las filas (pégalas en B12). Las filas son el rango <code id="pRango2"></code>.</span>
+          <div class="fila-btn"><button class="btn sec chico" id="btnCopiarCab">Copiar encabezado</button><button class="btn sec chico" id="btnCopiar">Copiar filas</button></div>
+        </div>
+      </div>
+
+      <div class="grupo lista-ajustes">
+        <button class="fila-accion" id="btnEnviado"><span class="ic-tile verde"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span><span id="btnEnviadoTxt">Marcar como enviado</span><small id="estadoTxt"></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+
+      <details class="mas-opciones">
+        <summary>Más opciones</summary>
+        <div class="formato">
+          <b>Casillas que se llenan en el Excel</b>
+          <div class="casillas" id="casillas"></div>
+          <button type="button" class="btn fantasma chico" id="btnCasillasDef">Restablecer (1-4, 6, 8, 9, 11, 13 y 23)</button>
+        </div>
+        <div class="grupo lista-ajustes">
+          <button class="fila-accion" id="btnTxt"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6"/></svg></span><span>Archivo TXT<small>Solo si no usas la herramienta: es el mismo que ella genera</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="fila-accion" id="btnCsv"><span class="ic-tile"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></span><span>CSV con detalle<small>Incluye el nombre del suplidor</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
       </details>
     </div>
 
-    <h2 class="sub-vista">Otros formatos</h2>
-    <div class="grupo lista-ajustes">
-      <button class="fila-accion" id="btnTxt"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6"/></svg></span><span>Archivo TXT<small>El que se sube en la Oficina Virtual</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button class="fila-accion" id="btnCsv"><span class="ic-tile"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></span><span>CSV con detalle<small>Incluye el nombre del suplidor</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button class="fila-accion" id="btnEnviado"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span><span id="btnEnviadoTxt">Marcar como enviado</span><small id="estadoTxt"></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-    </div>
+    <div class="bloque excel-todos" id="bloqueTodos">
+      <h2 class="seccion-tit"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Todos los clientes</h2>
+      <div class="tabla" id="listaExcel"></div>
+      <button class="btn ancho" id="btnXlsxTodos">Descargar el Excel de todos</button>
     </div>
 
 
@@ -225,19 +247,26 @@
       <div class="fila-accion estatica"><span class="ic-tile"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M16 11l2 2 4-4"/></svg></span><span>Suplidores recordados<small id="ajSuplidores"></small></span></div>
       <button class="fila-accion" id="btnOlvidarSup"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><span>Olvidar suplidores<small>Deja de autocompletar nombres y tipos de gasto</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    <h2 class="seccion-tit">Respaldo</h2>
+    <h2 class="seccion-tit">Lectura de facturas</h2>
     <div class="grupo lista-ajustes">
-      <button class="fila-accion" id="btnBackup"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></span><span>Guardar un respaldo<small>Todos los clientes y facturas en un archivo</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <label class="fila-accion" for="fileImport"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 19h14"/></svg></span><span>Restaurar un respaldo<small>Agrega lo que tenga el archivo</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></label>
+      <label class="fila-accion"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 12h8"/></svg></span><span>Leer el ITBIS de las fotos con QR<small>Más lento, pero el ITBIS sale de la factura y no hay que confirmarlo</small></span><input type="checkbox" class="interruptor" id="chkOcrQR"></label>
+      <button class="fila-accion" id="btnOffline"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M3 9a13 13 0 0118 0M6.5 12.5a8 8 0 0111 0M10 16a3 3 0 014 0"/><circle cx="12" cy="19" r=".8"/></svg></span><span>Preparar para usar sin internet<small>Descarga una vez el lector de QR, de texto y de PDF (unos 12 MB)</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <h2 class="seccion-tit">Respaldo y otros equipos</h2>
+    <div class="grupo lista-ajustes">
+      <button class="fila-accion" id="btnBackup"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></span><span>Guardar un respaldo<small id="ajRespaldo"></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="fila-accion" id="btnEnviarEquipo"><span class="ic-tile"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="9" rx="1.5"/><path d="M1 17h16"/><rect x="17" y="8" width="5" height="10" rx="1.2"/></svg></span><span>Pasar los datos a otro equipo<small>Escanea en el celular y exporta en la PC: envía el archivo por WhatsApp o correo</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <label class="fila-accion" for="fileImport"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 19h14"/></svg></span><span>Recibir datos o restaurar un respaldo<small>Agrega lo nuevo y actualiza lo que se cambió en el otro equipo</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></label>
       <input type="file" id="fileImport" accept="application/json,.json" hidden>
       <button class="fila-accion" id="btnEjemplo"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></span><span>Cargar datos de ejemplo<small>Cuatro clientes con facturas para probar</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <h2 class="seccion-tit">Aplicación</h2>
     <div class="grupo lista-ajustes">
+      <div class="fila-accion estatica"><span class="ic-tile"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg></span><span>Almacenamiento<small id="ajAlmacen"></small></span></div>
       <div class="fila-accion estatica"><span class="ic-tile"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2 2 4-4"/></svg></span><span>Versión instalada<small id="ajVersion"></small></span></div>
       <button class="fila-accion" id="btnActualizar"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg></span><span>Forzar actualización<small>Borra la copia guardada y descarga la última versión. Tus datos no se borran.</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    <p class="nota">Todo se guarda solo en este dispositivo. Haz respaldos a menudo.</p>
+    <p class="nota">Todo se guarda solo en este dispositivo, sin servidores. Haz respaldos a menudo.</p>
   </section>
 </main>
 
@@ -279,7 +308,7 @@
   <div class="qr-cab">
     <button class="btn fantasma blanco" id="btnTerminar">Terminar</button>
     <span id="rfContador">0 guardadas</span>
-    <label class="btn fantasma blanco" for="fileFoto">Sin QR</label>
+    <label class="btn fantasma blanco" for="fileFoto">Foto</label>
     <input type="file" id="fileFoto" accept="image/*" capture="environment" hidden>
   </div>
   <div class="visor">
@@ -289,7 +318,7 @@
   </div>
 
   <!-- Panel rápido tras leer un QR -->
-  <form class="rapido" id="rapido" hidden>
+  <form class="rapido" id="rapido" novalidate hidden>
     <div class="rp-alerta" id="rpAlerta" hidden></div>
     <div class="rp-cab">
       <input name="suplidor" class="rp-sup" placeholder="Nombre del suplidor" autocomplete="off">
@@ -297,9 +326,10 @@
     </div>
     <div class="rp-montos">
       <div><small>Total</small><b class="mono" id="rpTotal"></b></div>
-      <div><small>ITBIS</small><b class="mono" id="rpItbis"></b></div>
+      <label class="rp-itbis"><small>ITBIS</small><input name="itbis" type="number" step="0.01" min="0" inputmode="decimal"></label>
       <div><small id="rpBaseLbl">Bienes</small><b class="mono" id="rpBase"></b></div>
     </div>
+    <p class="rp-nota">Compara el ITBIS con la factura. Si trae productos exentos, escríbelo tal como sale.</p>
     <div class="segmento" id="rpCalculo">
       <button type="button" data-c="18">ITBIS 18%</button>
       <button type="button" data-c="18p">18% + 10% ley</button>
@@ -335,6 +365,11 @@
       </div>
       <div class="cuadre" id="cuadre"></div>
       <div class="avisos-gen" id="avisosGen"></div>
+      <div class="itbis-est" id="itbisEst" hidden>
+        <span><b>El ITBIS se calculó del total.</b> El QR no trae el ITBIS. Compáralo con la factura: si tiene productos exentos, escríbelo en “ITBIS facturado”.</span>
+        <button type="button" class="btn chico" id="btnItbisOk">Sí, coincide</button>
+      </div>
+      <div id="sugerencias"></div>
 
       <fieldset>
         <legend>Comprobante</legend>
@@ -342,10 +377,10 @@
           <label class="campo"><span>RNC o cédula</span><input name="rnc" inputmode="numeric" maxlength="11" class="mono"><small class="err" data-e="rnc"></small></label>
           <label class="campo"><span>Tipo ID</span><select name="tipoId"><option value="1">RNC</option><option value="2">Cédula</option></select></label>
         </div>
-        <label class="campo"><span>NCF o e-NCF</span><input name="ncf" maxlength="13" class="mono mayus"><small class="err" data-e="ncf"></small><span class="sugerencia" id="sugNcf" hidden></span></label>
+        <label class="campo"><span>e-NCF <em class="ncf-tipo" id="ncfTipo"></em></span><input name="ncf" maxlength="13" class="mono mayus" placeholder="E310000000000" autocomplete="off"><small class="err" data-e="ncf"></small><span class="sugerencia" id="sugNcf" hidden></span></label>
         <label class="campo"><span>Suplidor</span><input name="suplidor" list="dlSuplidores" placeholder="Se completa solo si ya lo conoces"></label>
         <datalist id="dlSuplidores"></datalist>
-        <label class="campo" id="campoNcfMod"><span>NCF que modifica</span><input name="ncfMod" maxlength="13" class="mono mayus"><small class="err" data-e="ncfMod"></small></label>
+        <label class="campo" id="campoNcfMod"><span>e-NCF que modifica</span><input name="ncfMod" maxlength="13" class="mono mayus"><small class="err" data-e="ncfMod"></small></label>
         <div class="par">
           <label class="campo"><span>Fecha</span><input name="fecha" type="date"><small class="err" data-e="fecha"></small></label>
           <label class="campo"><span>Fecha de pago</span><input name="fechaPago" type="date"><small class="err" data-e="fechaPago"></small></label>
@@ -432,8 +467,8 @@
     <h1>El 606 de todos tus clientes, en una sola app</h1>
     <ol class="bv-pasos">
       <li><span><b>Agrega tus clientes</b> de iguala con su RNC. Cada uno es una carpeta.</span></li>
-      <li><span><b>Escanea en ráfaga</b> los QR o sube las fotos en lote. Revisa solo lo que la app marque.</span></li>
-      <li><span><b>Descarga el Excel</b> y pégalo en la herramienta de la DGII.</span></li>
+      <li><span><b>Escanea el QR</b> de las e-CF en ráfaga o sube los PDF en lote. Revisa solo lo que la app marque.</span></li>
+      <li><span><b>Descarga el Excel</b>, copia el rango amarillo y pégalo en la herramienta 606 de la DGII.</span></li>
     </ol>
   </div>
   <div class="bv-pie">
@@ -443,7 +478,7 @@
 </dialog>
 
 <div class="cola" id="cola"></div>
-<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="toastBtn" hidden></button></div>
+<div class="toast" id="toast" role="status"><span class="toast-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span id="toastTxt"></span><button id="toastBtn" hidden></button></div>
 
 <script>
 /* Ventanas (dialog) para navegadores viejos que no las traen (iOS < 15.4, etc.). ES5. */
@@ -488,9 +523,10 @@
   });
 })();
 </script>
-<script src="catalogos.js?v=2026.11.18-6"></script>
-<script src="lector.js?v=2026.11.18-6"></script>
-<script src="xlsx.js?v=2026.11.18-6"></script>
-<script src="app.js?v=2026.11.18-6"></script>
+<script src="catalogos.js?v=2026.12.08-8"></script>
+<script src="reglas606.js?v=2026.12.08-8"></script>
+<script src="lector.js?v=2026.12.08-8"></script>
+<script src="xlsx.js?v=2026.12.08-8"></script>
+<script src="app.js?v=2026.12.08-8"></script>
 </body>
 </html>
