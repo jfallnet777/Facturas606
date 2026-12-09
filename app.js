@@ -5,7 +5,7 @@
 // =====================================================================
 //  Versión y protección contra archivos mezclados
 // =====================================================================
-const VERSION_APP = "2026.12.08-8";
+const VERSION_APP = "2026.12.08-9";
 
 async function limpiarYRecargar() {
   try {
@@ -83,6 +83,12 @@ const DB = (() => {
       return new Promise((res, rej) => {
         const t = db.transaction("kv", "readwrite"), s = t.objectStore("kv");
         for (const [k, v] of Object.entries(pares)) s.put(v, k);
+        t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error);
+      });
+    },
+    borrarTodo() {
+      return new Promise((res, rej) => {
+        const t = db.transaction("kv", "readwrite"); t.objectStore("kv").clear();
         t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error);
       });
     },
@@ -278,7 +284,7 @@ $$(".segmento").forEach((s) => { syncSeg(s); obsSeg.observe(s, { attributes: tru
 // Un destello breve solo en los momentos clave (Excel descargado, enviado a la DGII)
 function celebrar(el) { reanimar(el, "hecho"); if (el) setTimeout(() => el.classList.remove("hecho"), 1200); }
 
-const TOAST_OK = /^(Descargado|Guardada|Factura (guardada|actualizada)|Cliente (agregado|actualizado)|Marcado como enviado|Listo|ITBIS confirmado|Revisión terminada|Casillas|Datos enviados|\d+ (archivos|clientes|facturas|factura))/;
+const TOAST_OK = /^(Contraseña (creada|cambiada|quitada)|Descargado|Guardada|Factura (guardada|actualizada)|Cliente (agregado|actualizado)|Marcado como enviado|Listo|ITBIS confirmado|Revisión terminada|Casillas|Datos enviados|\d+ (archivos|clientes|facturas|factura))/;
 let _toastT;
 function toast(msg, accion) {
   $("#toast").classList.toggle("ok", TOAST_OK.test(msg));
@@ -310,11 +316,44 @@ function llenarSelect(sel, obj) {
   sel.innerHTML = Object.entries(obj).map(([k, v]) => `<option value="${k}">${k ? k + " · " : ""}${esc(v)}</option>`).join("");
 }
 
-function aplicarTema() {
-  if (cfg.tema === "auto") document.documentElement.removeAttribute("data-tema");
-  else document.documentElement.setAttribute("data-tema", cfg.tema);
-  $$("#segTema button").forEach((b) => b.classList.toggle("on", b.dataset.t === cfg.tema));
+// =====================================================================
+//  Temas. Los colores de cada uno están en styles.css (sección "Temas").
+//  f: fondo, h: tarjeta, a: acento (solo para la muestra del selector y la barra del navegador).
+//  Si agregas uno oscuro, agrégalo también al script del <head> de index.html.
+// =====================================================================
+const TEMAS = [
+  { id: "auto", n: "Auto" }, // sigue al celular: claro de día, oscuro si el sistema está en oscuro
+  { id: "claro", n: "Claro", modo: "claro", f: "#F1F2F6", h: "#FFFFFF", a: "#4338CA" },
+  { id: "oscuro", n: "Oscuro", modo: "oscuro", f: "#0B0D12", h: "#161922", a: "#A5A1FF" },
+  { id: "arena", n: "Arena", modo: "claro", f: "#F4EFE6", h: "#FFFDF8", a: "#B4532A" },
+  { id: "menta", n: "Menta", modo: "claro", f: "#EDF5F0", h: "#FFFFFF", a: "#0E8A62" },
+  { id: "lavanda", n: "Lavanda", modo: "claro", f: "#F3F1FA", h: "#FFFFFF", a: "#6D4AE0" },
+  { id: "oceano", n: "Océano", modo: "oscuro", f: "#06121B", h: "#0D1E2A", a: "#4FC3F7" },
+  { id: "vino", n: "Vino", modo: "oscuro", f: "#13090D", h: "#201117", a: "#FF7AA2" },
+];
+const oscuroSistema = matchMedia("(prefers-color-scheme: dark)");
+function temaReal() {
+  const t = TEMAS.some((x) => x.id === cfg.tema) ? cfg.tema : "auto";
+  return TEMAS.find((x) => x.id === (t === "auto" ? (oscuroSistema.matches ? "oscuro" : "claro") : t));
 }
+function aplicarTema() {
+  const t = temaReal(), r = document.documentElement;
+  r.setAttribute("data-tema", t.id); r.setAttribute("data-modo", t.modo);
+  $("#metaTema").content = t.f;
+  try { localStorage.setItem("f606_tema", cfg.tema); } catch {}
+  pintarTemas();
+}
+oscuroSistema.addEventListener("change", () => { if (cfg.tema === "auto") aplicarTema(); });
+function pintarTemas() {
+  $("#temas").innerHTML = TEMAS.map((t) => `<button type="button" class="tema${t.id === "auto" ? " auto" : ""}${t.id === cfg.tema ? " on" : ""}" role="radio" aria-checked="${t.id === cfg.tema}" data-t="${t.id}"
+    ${t.f ? `style="--f:${t.f};--h:${t.h};--a:${t.a}"` : ""}><span class="tema-vista" aria-hidden="true"><i></i><i></i><i></i></span><b>${t.n}</b></button>`).join("");
+}
+$("#temas").onclick = (e) => {
+  const b = e.target.closest("[data-t]"); if (!b || b.dataset.t === cfg.tema) return;
+  cfg.tema = b.dataset.t; guardarTodo();
+  // El cambio de colores se funde suavemente donde el navegador lo permite
+  if (document.startViewTransition && !quieto.matches) document.startViewTransition(aplicarTema); else aplicarTema();
+};
 
 // =====================================================================
 //  Memoria de suplidores
@@ -734,6 +773,7 @@ function renderAjustes() {
   $("#ajSuplidores").textContent = `${Object.keys(sup).length} suplidores con nombre guardado`;
   $("#ajRespaldo").textContent = cfg.respaldo ? `Último: ${new Date(cfg.respaldo).toLocaleDateString("es-DO")} (hace ${diasDesde(cfg.respaldo)} días)` : "Todavía no has guardado ninguno";
   $("#chkOcrQR").checked = cfg.ocrConQR !== false;
+  pintarSeguridad();
   pintarAlmacenamiento();
 }
 async function pintarAlmacenamiento() {
@@ -1403,7 +1443,6 @@ $("#fileImport").onchange = async (e) => {
 // =====================================================================
 //  Ajustes
 // =====================================================================
-$("#segTema").onclick = (e) => { const b = e.target.closest("button"); if (b) { cfg.tema = b.dataset.t; guardarTodo(); aplicarTema(); } };
 $("#btnEditarCliente").onclick = () => abrirCliente(clienteId);
 $("#btnOlvidarSup").onclick = async () => {
   if (!(await confirmar("¿Olvidar todos los suplidores recordados? Las facturas no se borran.", "Olvidar", true))) return;
@@ -1413,7 +1452,7 @@ $("#chkOcrQR").onchange = (e) => { cfg.ocrConQR = e.target.checked; guardarTodo(
 $("#btnOffline").onclick = async () => {
   const it = itemCola("Preparando la app para usarla sin internet…");
   try { await precargarLibs(it.progreso); it.quitar(); toast("Listo: ya puedes leer facturas sin internet"); }
-  catch { it.quitar(); toast("No se pudo: revisa la conexión y que la carpeta lib esté subida"); }
+  catch { it.quitar(); toast("No se pudo: revisa la conexión y que los archivos de los lectores estén subidos"); }
 };
 
 function cargarEjemplos() {
@@ -1471,6 +1510,166 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // =====================================================================
 //  Inicio
 // =====================================================================
+// =====================================================================
+//  Contraseña de entrada
+//  Se pide al abrir la app y al volver después del tiempo elegido. Solo se guarda una huella
+//  (PBKDF2 con sal), nunca la contraseña. Tapa la app; los datos del navegador no se cifran.
+//  El respaldo y "Pasar a otro equipo" no llevan la contraseña.
+// =====================================================================
+const ITER_CLAVE = 150000;
+const aB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const hayCripto = () => !!(window.crypto && crypto.subtle && window.isSecureContext);
+async function huella(clave, sal, it) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveBits"]);
+  return aB64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: it }, k, 256));
+}
+async function nuevaHuella(clave) {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  return { sal: aB64(sal), hash: await huella(clave, sal, ITER_CLAVE), it: ITER_CLAVE };
+}
+async function claveCorrecta(clave) {
+  const c = cfg.clave; if (!c) return true;
+  return (await huella(clave, deB64(c.sal), c.it)) === c.hash;
+}
+function marcarConClave() { try { localStorage.setItem("f606_con_clave", cfg.clave ? "1" : "0"); } catch {} }
+
+// Estos formularios nunca se envían al navegador: así la contraseña no puede terminar en la dirección de la página
+["#frmBloqueo", "#frmClave"].forEach((s) => $(s).addEventListener("submit", (e) => e.preventDefault()));
+
+// Mostrar u ocultar lo escrito (botón del ojo)
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".ver-clave"); if (!b) return;
+  const i = b.parentElement.querySelector("input"); const ver = i.type === "password";
+  i.type = ver ? "text" : "password"; b.classList.toggle("on", ver); b.setAttribute("aria-label", ver ? "Ocultar contraseña" : "Mostrar contraseña");
+});
+
+// ---------- Bloqueo ----------
+let bloqueada = false, ocultaDesde = 0;
+const ESPERA = "f606_espera"; // tras 5 intentos fallidos hay que esperar; recargar no lo salta
+const leerEspera = () => { try { return JSON.parse(localStorage.getItem(ESPERA)) || { n: 0, hasta: 0 }; } catch { return { n: 0, hasta: 0 }; } };
+const guardarEspera = (v) => { try { localStorage.setItem(ESPERA, JSON.stringify(v)); } catch {} };
+
+function bloquear() {
+  if (!cfg.clave) { document.documentElement.removeAttribute("data-bloqueada"); return; }
+  bloqueada = true;
+  document.documentElement.setAttribute("data-bloqueada", "");
+  if (rafaga) terminarRafaga(); // apaga la cámara
+  const d = $("#dlgBloqueo");
+  $("#blqClave").value = ""; $("#blqClave").type = "password"; $("#blqError").textContent = "";
+  if (!d.open) d.showModal();
+  avisoEspera();
+  setTimeout(() => $("#blqClave").focus(), 60);
+}
+function desbloquear() {
+  bloqueada = false;
+  document.documentElement.removeAttribute("data-bloqueada");
+  $("#dlgBloqueo").close();
+  moverIndicador();
+}
+// No se cierra con Escape ni con el botón atrás
+$("#dlgBloqueo").addEventListener("cancel", (e) => e.preventDefault());
+$("#dlgBloqueo").addEventListener("close", () => { if (bloqueada) setTimeout(() => !$("#dlgBloqueo").open && $("#dlgBloqueo").showModal(), 0); });
+
+let _esperaT;
+function avisoEspera() {
+  clearTimeout(_esperaT);
+  const e = leerEspera(), falta = Math.ceil((e.hasta - Date.now()) / 1000);
+  $("#blqEntrar").disabled = falta > 0;
+  if (falta > 0) { $("#blqError").textContent = `Demasiados intentos. Espera ${falta} s.`; _esperaT = setTimeout(avisoEspera, 1000); }
+  else if (/^Demasiados/.test($("#blqError").textContent)) $("#blqError").textContent = "";
+}
+$("#frmBloqueo").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const e = leerEspera();
+  if (Date.now() < e.hasta) return avisoEspera();
+  const v = $("#blqClave").value;
+  if (!v) { $("#blqError").textContent = "Escribe la contraseña."; return; }
+  $("#blqEntrar").disabled = true;
+  const ok = await claveCorrecta(v);
+  $("#blqEntrar").disabled = false;
+  if (ok) { guardarEspera({ n: 0, hasta: 0 }); desbloquear(); return; }
+  e.n++;
+  if (e.n >= 5) e.hasta = Date.now() + 30000 * 2 ** Math.min(e.n - 5, 5); // 30 s, 1 min, 2 min… hasta 16 min
+  guardarEspera(e);
+  $("#blqClave").value = ""; $("#blqClave").focus();
+  $("#blqError").textContent = e.n >= 5 ? "" : `Contraseña incorrecta${e.n >= 3 ? `. Te quedan ${5 - e.n} intentos antes de esperar.` : "."}`;
+  reanimar($("#blqCampo"), "sacude");
+  avisoEspera();
+};
+$("#blqOlvide").onclick = async () => {
+  if (!(await confirmar("Sin la contraseña no se puede entrar. La única salida es borrar todos los clientes y facturas de este equipo y luego restaurar un respaldo (Ajustes → Recibir datos o restaurar un respaldo). ¿Quieres borrar todo?", "Borrar todo", true))) return;
+  if (!(await confirmar("¿Seguro? Esto no se puede deshacer. Si no tienes un respaldo, las facturas de este equipo se pierden.", "Sí, borrar todo", true))) return;
+  try { if (DB.activo) await DB.borrarTodo(); } catch {}
+  try { CLAVES.forEach((k) => localStorage.removeItem(k)); localStorage.removeItem("f606_con_clave"); localStorage.removeItem(ESPERA); } catch {}
+  location.reload();
+};
+
+// Al volver a la app después del tiempo elegido, se bloquea
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { ocultaDesde = Date.now(); return; }
+  if (cfg.clave && !bloqueada && ocultaDesde && Date.now() - ocultaDesde > (cfg.autoBloqueo || 5) * 60000) bloquear();
+  ocultaDesde = 0;
+});
+
+// ---------- Crear, cambiar o quitar ----------
+// modo: "crear" | "cambiar" | "quitar". primeraVez: la pregunta al entrar (con "Ahora no").
+function pedirClave(modo, primeraVez = false, alResponder = null) {
+  return new Promise((res) => {
+    const d = $("#dlgClave"), f = $("#frmClave");
+    f.reset(); $("#clvError").textContent = ""; pintarFuerza("");
+    f.querySelectorAll("input").forEach((i) => (i.type = "password"));
+    $("#clvTitulo").textContent = { crear: primeraVez ? "Protege la app con una contraseña" : "Crear contraseña", cambiar: "Cambiar contraseña", quitar: "Quitar la contraseña" }[modo];
+    $("#clvIntro").textContent = { crear: "Se pedirá cada vez que abras la app, para que nadie más vea los datos de tus clientes.", cambiar: "", quitar: "La app se abrirá sin pedir nada." }[modo];
+    $("#clvIntro").hidden = modo === "cambiar";
+    $("#clvCampoActual").hidden = modo === "crear";
+    $("#clvCampoNueva").hidden = $("#clvCampoRepetir").hidden = $("#clvNota").hidden = modo === "quitar";
+    $("#clvCancelar").textContent = primeraVez ? "Ahora no" : "Cancelar";
+    $("#clvOk").textContent = modo === "quitar" ? "Quitar" : primeraVez ? "Crear contraseña" : "Guardar";
+    $("#clvOk").style.background = modo === "quitar" ? "var(--rojo)" : "";
+    let hecho = false;
+    const fin = (v) => { if (hecho) return; hecho = true; if (d.open) d.close(); res(v); };
+    $("#clvCancelar").onclick = () => { if (alResponder) alResponder(); fin(false); };
+    d.onclose = () => fin(false);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const err = (m, campo) => { $("#clvError").textContent = m; if (campo) { reanimar(f[campo].closest(".clave-campo"), "sacude"); f[campo].focus(); } };
+      if (modo !== "crear" && !(await claveCorrecta(f.actual.value))) return err("La contraseña actual no es correcta.", "actual");
+      if (modo === "quitar") { cfg.clave = null; guardarTodo(); marcarConClave(); fin(true); return; }
+      const nueva = f.nueva.value;
+      if (nueva.length < 4) return err("Usa al menos 4 caracteres.", "nueva");
+      if (nueva !== f.repetir.value) return err("Las dos contraseñas no son iguales.", "repetir");
+      $("#clvOk").disabled = true;
+      cfg.clave = await nuevaHuella(nueva);
+      $("#clvOk").disabled = false;
+      if (!cfg.autoBloqueo) cfg.autoBloqueo = 5;
+      if (alResponder) alResponder();
+      guardarTodo(); marcarConClave(); fin(true);
+    };
+    d.showModal();
+    setTimeout(() => (modo === "crear" ? f.nueva : f.actual).focus(), 60);
+  });
+}
+// Barrita de qué tan fuerte es la contraseña (solo orientativa)
+function pintarFuerza(v) {
+  const p = !v ? 0 : Math.min(4, (v.length >= 4) + (v.length >= 8) + (/\d/.test(v) && /[a-z]/i.test(v)) + (/[^a-z0-9]/i.test(v) || v.length >= 12));
+  $("#clvFuerza").dataset.p = p;
+}
+$("#frmClave").nueva.addEventListener("input", (e) => pintarFuerza(e.target.value));
+
+function pintarSeguridad() {
+  const con = !!cfg.clave;
+  $("#claveTit").textContent = con ? "Cambiar contraseña" : "Crear contraseña";
+  $("#claveTxt").textContent = con ? "La app pide la contraseña al abrirse" : hayCripto() ? "Pide una contraseña al abrir la app" : "Disponible solo con la app publicada (https)";
+  $("#btnClave").disabled = !hayCripto();
+  ["#filaAutoBloqueo", "#btnBloquear", "#btnQuitarClave"].forEach((s) => ($(s).hidden = !con));
+  $("#selAutoBloqueo").value = String(cfg.autoBloqueo || 5);
+}
+$("#btnClave").onclick = async () => { const con = !!cfg.clave; if (await pedirClave(con ? "cambiar" : "crear")) { renderAjustes(); toast(con ? "Contraseña cambiada" : "Contraseña creada"); } };
+$("#btnQuitarClave").onclick = async () => { if (await pedirClave("quitar")) { renderAjustes(); toast("Contraseña quitada"); } };
+$("#btnBloquear").onclick = () => bloquear();
+$("#selAutoBloqueo").onchange = (e) => { cfg.autoBloqueo = +e.target.value; guardarTodo(); };
+
 (async function iniciar() {
   const d = await cargarDatos();
   cfg = Object.assign(cfg, d.f606_cfg || {});
@@ -1489,8 +1688,19 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   aplicarTema();
   pintarPeriodo();
   irA();
-  if (!cfg.bienvenida && !clientes.length) $("#dlgBienvenida").showModal();
   window.__f606listo = true;
+  marcarConClave();
+  if (cfg.clave) bloquear();
+  else {
+    document.documentElement.removeAttribute("data-bloqueada");
+    // Al entrar por primera vez a esta versión, ofrece crear la contraseña (una sola vez; luego queda en Ajustes)
+    // Se marca como ofrecida solo cuando la persona responde (si la app se recarga sola al actualizarse, se vuelve a ofrecer)
+    if (!cfg.claveOfrecida && hayCripto()) {
+      const r = await pedirClave("crear", true, () => { cfg.claveOfrecida = true; guardarTodo(); });
+      if (r) toast("Contraseña creada");
+    }
+  }
+  if (!cfg.bienvenida && !clientes.length) $("#dlgBienvenida").showModal();
   // Pedir que el navegador no borre los datos (en apps instaladas casi siempre lo concede)
   try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {}
 })().catch((e) => pantallaError(e && e.message ? e.message : e));

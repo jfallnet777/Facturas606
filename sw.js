@@ -2,14 +2,14 @@
 // La app: primero la red (sin caché del navegador) para que cada actualización llegue completa;
 // la copia guardada solo se usa si no hay internet.
 // Las librerías (LIBRERIAS) y las letras: primero la copia guardada, porque no cambian.
-const VERSION = "2026.12.08-8";
+const VERSION = "2026.12.08-9";
 const CACHE = "f606-" + VERSION;
 const CACHE_LIB = "f606-lib-2"; // no se borra al actualizar la app: así no hay que bajar 12 MB otra vez
 // Todos los archivos van sueltos en la misma carpeta; estas son las librerías (lector.js, ARCHIVOS_LIB)
 const LIBRERIAS = ["jsQR.js", "tesseract.min.js", "tesseract-worker.min.js", "tesseract-core-simd-lstm.wasm.js",
   "tesseract-core-lstm.wasm.js", "spa.traineddata.gz", "pdf.min.js", "pdf.worker.min.js"];
 const ARCHIVOS = ["./", "index.html", "styles.css", "app.js", "catalogos.js", "reglas606.js", "lector.js", "xlsx.js",
-  "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+  "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(

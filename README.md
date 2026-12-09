@@ -1,4 +1,4 @@
-# Factura 606 · v8
+# Factura 606 · v9
 
 Una PWA para contadores con varios clientes de iguala. Lee las facturas electrónicas (e-CF) **sin IA y sin servidores**, avisa de lo que hay que revisar y arma el **Excel para copiar y pegar en la herramienta Formato 606 de la DGII**.
 
@@ -47,3 +47,9 @@ Una PWA para contadores con varios clientes de iguala. Lee las facturas electró
 - Letras: **Bricolage Grotesque** (títulos y cifras), **Plus Jakarta Sans** (texto) y **JetBrains Mono** (RNC y e-NCF), de Google Fonts. El service worker las guarda para usarlas sin internet.
 - Colores y sombras en variables al inicio de `styles.css`. Las animaciones están al final, en la sección **Movimiento**; las que necesitan JavaScript están en `app.js`, sección **Movimiento** (`animarEntrada`, `contarCifras`, `moverIndicador`, `celebrar`).
 - Si el celular tiene activado "reducir movimiento", la app no anima nada.
+## Contraseña, temas e icono (v9)
+- **Contraseña:** al entrar a la app se ofrece crearla (una vez; después está en **Ajustes → Seguridad**). Se pide al abrir y al volver tras el tiempo elegido (1, 5, 15 min o 1 hora). Tras 5 intentos fallidos hay que esperar, cada vez más. Solo se guarda una huella (PBKDF2 con sal), nunca la contraseña. Tapa la app, pero no cifra los datos del navegador. El respaldo no lleva la contraseña.
+- **Si se olvida:** "Olvidé mi contraseña" borra los datos de ese equipo (con doble confirmación). Después se restaura un respaldo.
+- **Temas:** Auto, Claro, Oscuro, Arena, Menta, Lavanda, Océano y Vino. Los colores están en `styles.css` (sección Temas) y la lista en `TEMAS` (`app.js`).
+- **Icono:** `icon-512.png`, `icon-192.png`, `apple-touch-icon.png` (iPhone) y `favicon-32.png`. Sirve también como icono adaptable de Android.
+- La página no se recarga al estirar hacia abajo (`overscroll-behavior`).
