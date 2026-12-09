@@ -171,6 +171,10 @@ const ANCHOS_DGII = [12, 13, 8, 34, 16, 16, 11, 5, 11, 5, ...COLS_DGII.slice(9).
 const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 // La herramienta acepta hasta 10,000 registros por envío (manual DGII).
 const MAX_REGISTROS = 10000;
+// El mes del 606 de una factura lo manda la FECHA del comprobante, no el mes en que se subió a la app.
+// Solo si no tiene fecha se queda en el mes en que se subió.
+const mesDel606 = (f) => (/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(f.fecha || "") ? f.fecha.slice(0, 7) : f.periodo);
+function alinearPeriodos(lista) { let k = 0; for (const f of lista) { const m = mesDel606(f); if (m && m !== f.periodo) { f.periodo = m; k++; } } return k; }
 
 // El 606 se envía a más tardar el día 15 del mes siguiente al período ("2026-11" -> 15 dic. 2026).
 // Si cae sábado o domingo, pasa al lunes. (Los feriados no se calculan.)
@@ -219,4 +223,4 @@ function fila606TXT(f) {
     req(itbisPorAdelantar(f)), num(f.itbisPerc), n(f.retIsr) ? f.tipoRetIsr : "", num(f.retIsr), num(f.isrPerc), num(f.isc), num(f.otros), num(f.propina), f.formaPago].join("|");
 }
 
-if (typeof module !== "undefined") module.exports = { n, r2, validar, sugerencias, itbisPorAdelantar, desglose, desgloseConItbis, totalFactura, tipoComprobante, COLS_DGII, valorDGII, fila606TXT, rangoPegado, casillasNecesarias, CASILLAS_DEF, hojasExcel, fechaLimite, MAX_REGISTROS };
+if (typeof module !== "undefined") module.exports = { n, r2, validar, sugerencias, itbisPorAdelantar, desglose, desgloseConItbis, totalFactura, tipoComprobante, COLS_DGII, valorDGII, fila606TXT, rangoPegado, casillasNecesarias, CASILLAS_DEF, hojasExcel, fechaLimite, MAX_REGISTROS, mesDel606, alinearPeriodos };

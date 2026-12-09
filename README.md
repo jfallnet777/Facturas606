@@ -1,4 +1,4 @@
-# Factura 606 · v11
+# Factura 606 · v12
 
 Una PWA para contadores con varios clientes de iguala. Lee las facturas electrónicas (e-CF) **sin IA y sin servidores**, avisa de lo que hay que revisar y arma el **Excel para copiar y pegar en la herramienta Formato 606 de la DGII**.
 
@@ -65,3 +65,8 @@ Una PWA para contadores con varios clientes de iguala. Lee las facturas electró
 - **Colores de las carpetas:** en Clientes (abajo) → **Colores**, o Ajustes → Colores de las carpetas. Se cambia el color de cada cliente con un toque. El último cuadro abre el selector del teléfono o la PC para elegir **cualquier color**; el texto de la carpeta se pone blanco u oscuro solo. También está en la ficha del cliente. Se guarda como `color: "propio"` y `colorPropio: "#rrggbb"`.
 - **Temas:** se agregaron Cielo (claro), Grafito y Bosque (oscuros). Son 11 en total con Auto.
 - **Período del Excel:** en Exportar → Período hay **Un solo mes** (por defecto) o **Varios meses**. Con un solo mes, el Excel de cada cliente (y "Descargar los N Excel") lleva solo las facturas del mes elegido. Con varios meses sale una hoja por mes.
+## El mes de cada factura sale de su fecha (v12)
+- Cada factura va al 606 del **mes de su fecha de comprobante**, no del mes en que se subió a la app. Si no tiene fecha, queda en el mes en que se subió.
+- Al abrir la v12, las facturas ya guardadas se pasan solas al mes de su fecha.
+- Al guardar una factura de otro mes, la app avisa: "Guardada en septiembre 2026 (por su fecha)". La regla es `mesDel606` / `alinearPeriodos` en `reglas606.js`, y se aplica en cada guardado.
+- Tema nuevo: **Durazno** (claro). Son 12 con Auto.

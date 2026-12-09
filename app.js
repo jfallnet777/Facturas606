@@ -5,7 +5,7 @@
 // =====================================================================
 //  Versión y protección contra archivos mezclados
 // =====================================================================
-const VERSION_APP = "2026.12.08-11";
+const VERSION_APP = "2026.12.08-12";
 
 async function limpiarYRecargar() {
   try {
@@ -141,6 +141,7 @@ let rango = null; // período de exportación {d, h}; null = el mes del panel
 
 function guardarTodo() {
   _dup = null;
+  alinearPeriodos(facturas); // cada factura va al mes de su fecha (sirve para todo: captura, edición, respaldos, otros equipos)
   almacen.guardar("f606_clientes", clientes);
   almacen.guardar("f606_facturas", facturas);
   almacen.guardar("f606_suplidores", sup);
@@ -344,6 +345,7 @@ const TEMAS = [
   { id: "cielo", n: "Cielo", modo: "claro", f: "#EEF4FB", h: "#FFFFFF", a: "#1D6FD8" },
   { id: "grafito", n: "Grafito", modo: "oscuro", f: "#121212", h: "#1D1D1F", a: "#F6C344" },
   { id: "bosque", n: "Bosque", modo: "oscuro", f: "#0A140F", h: "#13211A", a: "#6EE7A8" },
+  { id: "durazno", n: "Durazno", modo: "claro", f: "#FBF1EB", h: "#FFFFFF", a: "#D9480F" },
 ];
 const oscuroSistema = matchMedia("(prefers-color-scheme: dark)");
 function temaReal() {
@@ -1103,7 +1105,8 @@ async function procesarLote(files) {
     guardarTodo(); render();
   }
   it.quitar();
-  const partes = [res.QR && `${res.QR} por QR`, res.OCR && `${res.OCR} por texto`, res.Manual && `${res.Manual} sin leer`].filter(Boolean).join(", ");
+  const otroMes = ids.map((id) => facturas.find((f) => f.id === id)).filter((f) => f && f.periodo !== periodo).length;
+  const partes = [res.QR && `${res.QR} por QR`, res.OCR && `${res.OCR} por texto`, res.Manual && `${res.Manual} sin leer`, otroMes && `${otroMes} a otro mes por su fecha`].filter(Boolean).join(", ");
   toast(`${files.length} factura${files.length === 1 ? "" : "s"}: ${partes}`, { texto: "Revisar", fn: () => iniciarRevision(ids) });
   if (files.length === 1) iniciarRevision(ids);
 }
@@ -1230,6 +1233,8 @@ rp.onsubmit = (e) => {
   guardadosRafaga.add(`${f.rnc}|${f.ncf}`);
   rfCuenta++; $("#rfContador").textContent = `${rfCuenta} guardada${rfCuenta === 1 ? "" : "s"}`;
   escanear();
+  const mesF = mesDel606(f);
+  if (mesF !== periodo) $("#estadoQR").textContent = `Guardada en ${mesNombre(mesF)} por su fecha. Sigue con la próxima.`;
 };
 $("#rpSaltar").onclick = () => { if (rfF) guardadosRafaga.add(`${rfF.rnc}|${rfF.ncf}`); escanear(); };
 $("#rpCompleta").onclick = () => { const f = leerRapido(); terminarRafaga(); abrirFactura(null, f); };
@@ -1420,8 +1425,10 @@ async function guardarForm(siguiente) {
   if (i >= 0) facturas[i] = limpio; else facturas.push(limpio);
   guardarTodo(); render();
   if (enRevision()) return avanzarRevision();
-  if (siguiente) { toast("Guardada"); abrirFactura(null, { fecha: f.fecha, formaPago: f.formaPago }); return; }
-  cerrarForm(); toast(editando ? "Factura actualizada" : "Factura guardada");
+  if (siguiente) { const mesF = mesDel606(limpio); toast(mesF !== periodo ? `Guardada en ${mesNombre(mesF)} (por su fecha)` : "Guardada"); abrirFactura(null, { fecha: f.fecha, formaPago: f.formaPago }); return; }
+  cerrarForm();
+  const mesF = mesDel606(limpio);
+  toast(mesF !== periodo ? `${editando ? "Factura actualizada" : "Factura guardada"} en ${mesNombre(mesF)} (por su fecha)` : editando ? "Factura actualizada" : "Factura guardada");
 }
 function avanzarRevision() {
   revIdx++;
@@ -1966,6 +1973,8 @@ $("#selAutoBloqueo").onchange = (e) => { cfg.autoBloqueo = +e.target.value; guar
   clienteId = d.f606_cliente || null;
   borradas = d.f606_borradas || {};
   periodo = d.f606_periodo || perDefecto();
+  // Las facturas guardadas antes de la v12 estaban en el mes en que se subieron: se pasan al mes de su fecha
+  if (alinearPeriodos(facturas)) guardarTodo();
   // Migración desde la versión de un solo usuario
   if (!clientes.length && facturas.length) {
     const c = nuevoCliente({ nombre: "Mi empresa", rnc: cfg.rnc || "" });

@@ -71,6 +71,16 @@ prueba("Excel de varios meses: una hoja por mes", () => {
 });
 prueba("Avisa qué casillas faltan cuando hay retenciones", () => igual(casillasNecesarias(fac({ fechaPago: "2026-11-20", itbisRet: 10, retIsr: 5 })), [7, 12, 17, 18]));
 
+// ---------- Mes de cada factura ----------
+prueba("El mes del 606 lo manda la fecha de la factura, no el mes en que se subió", () => igual(mesDel606(fac({ periodo: "2026-11", fecha: "2026-09-14" })), "2026-09"));
+prueba("Sin fecha, la factura se queda en el mes en que se subió", () => igual(mesDel606(fac({ periodo: "2026-11", fecha: "" })), "2026-11"));
+prueba("Una factura de septiembre subida en noviembre no sale en el Excel de noviembre", () => {
+  const l = [fac({ id: "a", periodo: "2026-11", fecha: "2026-09-14" }), fac({ id: "b", periodo: "2026-11", fecha: "2026-11-03" })];
+  igual(alinearPeriodos(l), 1);
+  igual(l.filter((f) => f.periodo === "2026-11").map((f) => f.id), ["b"]);
+  igual(hojasExcel(CL, l, null).map((h) => h.nombre), ["606 Sep 2026", "606 Nov 2026", "Detalle con suplidor"]);
+});
+
 // ---------- Lector ----------
 const ECF_IMPRESO = `DISTRIBUIDORA CORRIPIO SAS
 RNC: 101001234
