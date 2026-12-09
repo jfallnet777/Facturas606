@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-version="2026.12.08-10">
+<html lang="es" data-version="2026.12.08-11">
 <head>
 <meta charset="utf-8">
 <script>
@@ -44,7 +44,7 @@
     if (t === "auto") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
     var d = document.documentElement;
     d.setAttribute("data-tema", t);
-    d.setAttribute("data-modo", { oscuro: 1, oceano: 1, vino: 1 }[t] ? "oscuro" : "claro");
+    d.setAttribute("data-modo", { oscuro: 1, oceano: 1, vino: 1, grafito: 1, bosque: 1 }[t] ? "oscuro" : "claro");
     /* Con contraseña, la app se tapa desde el primer momento hasta que se escriba (app.js la vuelve a revisar) */
     if (localStorage.getItem("f606_con_clave") === "1") d.setAttribute("data-bloqueada", "");
   } catch (e) {}
@@ -59,7 +59,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026.12.08-10">
+<link rel="stylesheet" href="styles.css?v=2026.12.08-11">
 </head>
 <body>
 
@@ -117,7 +117,7 @@
       <button class="btn" id="btnNuevoCliente"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button>
     </div>
     <div id="listaClientes"></div>
-    <div class="pie-clientes" id="pieClientes"><button class="btn fantasma chico" id="btnQuitarClientesV"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Quitar clientes</button></div>
+    <div class="pie-clientes" id="pieClientes"><button class="btn fantasma chico" id="btnColoresV"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 100 17c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-.9.7-1.5 1.6-1.5h2.1a4 4 0 004-4c0-4-3.8-7.2-8.5-7.2z"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="10.5" cy="7.3" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/></svg>Colores</button><button class="btn fantasma chico" id="btnQuitarClientesV"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Quitar clientes</button></div>
   </section>
 
   <!-- ================= CAPTURAR ================= -->
@@ -173,16 +173,24 @@
     <h1 class="titulo-vista" id="expTitulo"></h1>
     <details class="card rango" id="rangoCard">
       <summary class="rango-cab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>Período</b><span id="rangoTxt"></span><em>Cambiar</em></summary>
-      <div class="par">
+      <div class="segmento seg-2" id="segModoRango" role="radiogroup" aria-label="Qué meses van en el Excel">
+        <button type="button" data-m="uno" role="radio">Un solo mes</button>
+        <button type="button" data-m="varios" role="radio">Varios meses</button>
+      </div>
+      <div id="campoUnMes">
+        <label class="campo"><span>Mes del 606</span><select id="expMes"></select></label>
+        <p class="nota-modo">El Excel de cada cliente lleva solo las facturas de este mes.</p>
+      </div>
+      <div class="par" id="campoVarios" hidden>
         <label class="campo"><span>Desde</span><select id="expDesde"></select></label>
         <label class="campo"><span>Hasta</span><select id="expHasta"></select></label>
       </div>
       <div class="chips rango-rapido" id="rangoRapido">
         <button class="chip" data-r="actual">Mes del panel</button>
         <button class="chip" data-r="anterior">Mes anterior</button>
-        <button class="chip" data-r="tres">Últimos 3 meses</button>
-        <button class="chip" data-r="anio">Este año</button>
-        <button class="chip" data-r="pasado">Año pasado</button>
+        <button class="chip" data-r="tres" data-varios>Últimos 3 meses</button>
+        <button class="chip" data-r="anio" data-varios>Este año</button>
+        <button class="chip" data-r="pasado" data-varios>Año pasado</button>
       </div>
     </details>
     <div class="vacio" id="expSinCliente" hidden><p>Elige un cliente en la tabla de abajo para ver su Excel.</p></div>
@@ -263,6 +271,7 @@
     <h2 class="seccion-tit">Clientes y suplidores</h2>
     <div class="grupo lista-ajustes">
       <button class="fila-accion" id="btnEditarCliente"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span>Editar el cliente actual<small id="ajCliente"></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="fila-accion" id="btnColores"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 100 17c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-.9.7-1.5 1.6-1.5h2.1a4 4 0 004-4c0-4-3.8-7.2-8.5-7.2z"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="10.5" cy="7.3" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/></svg></span><span>Colores de las carpetas<small>Cambia el color de cada cliente, o elige uno propio</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button class="fila-accion" id="btnSuplidores"><span class="ic-tile"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M18 8v6M15 11h6"/></svg></span><span>Suplidores<small id="ajSuplidores"></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button class="fila-accion" id="btnQuitarClientes"><span class="ic-tile tile-peligro"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><span><span class="peligro-txt">Quitar clientes</span><small>Elige uno o varios; se puede deshacer al momento</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
@@ -359,6 +368,15 @@
     <p class="pegar-resumen" id="pegarResumen"></p>
     <div class="fila-btn"><button type="button" class="btn sec" id="btnCancelarPegar">Cancelar</button><button type="submit" class="btn" id="btnOkPegar" disabled>Agregar</button></div>
   </form>
+</dialog>
+
+<!-- Colores de las carpetas de todos los clientes -->
+<dialog id="dlgColores" class="hoja">
+  <div class="hoja-asa"></div>
+  <h2>Colores de las carpetas</h2>
+  <p class="sup-intro">Toca un color y se guarda al momento. El último cuadro es para elegir cualquier color.</p>
+  <div id="listaColores" class="sel-clientes lista-colores"></div>
+  <button class="btn sec ancho" id="btnCerrarColores">Listo</button>
 </dialog>
 
 <!-- Quitar clientes (con confirmación y deshacer) -->
@@ -637,10 +655,10 @@
   });
 })();
 </script>
-<script src="catalogos.js?v=2026.12.08-10"></script>
-<script src="reglas606.js?v=2026.12.08-10"></script>
-<script src="lector.js?v=2026.12.08-10"></script>
-<script src="xlsx.js?v=2026.12.08-10"></script>
-<script src="app.js?v=2026.12.08-10"></script>
+<script src="catalogos.js?v=2026.12.08-11"></script>
+<script src="reglas606.js?v=2026.12.08-11"></script>
+<script src="lector.js?v=2026.12.08-11"></script>
+<script src="xlsx.js?v=2026.12.08-11"></script>
+<script src="app.js?v=2026.12.08-11"></script>
 </body>
 </html>

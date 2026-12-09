@@ -5,7 +5,7 @@
 // =====================================================================
 //  Versión y protección contra archivos mezclados
 // =====================================================================
-const VERSION_APP = "2026.12.08-10";
+const VERSION_APP = "2026.12.08-11";
 
 async function limpiarYRecargar() {
   try {
@@ -182,7 +182,16 @@ const COLORES = [
   { c: "#7DD3FC", t: "#062033", n: "Celeste" }, { c: "#B197FC", t: "#1E1240", n: "Lila" }, { c: "#F783AC", t: "#2D0A18", n: "Rosa" }, { c: "#A3B1C2", t: "#141A22", n: "Gris" },
   { c: "#14B8A6", t: "#032B27", n: "Turquesa" }, { c: "#A3D94E", t: "#1A2A05", n: "Lima" }, { c: "#E5484D", t: "#FFFFFF", n: "Rojo" }, { c: "#B07A4F", t: "#FFFFFF", n: "Canela" },
 ];
-const colorDe = (c) => COLORES[(c && Number.isInteger(c.color) ? c.color : Math.max(0, clientes.indexOf(c))) % COLORES.length];
+// Color propio (cualquier color): c.color = "propio" y c.colorPropio = "#rrggbb". El texto se elige blanco u oscuro según el fondo.
+const HEX = /^#[0-9a-f]{6}$/i;
+function textoSobre(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.substr(i, 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.22 ? "#16181F" : "#FFFFFF";
+}
+const colorDe = (c) => {
+  if (c && c.color === "propio" && HEX.test(c.colorPropio || "")) return { c: c.colorPropio, t: textoSobre(c.colorPropio) };
+  return COLORES[(c && Number.isInteger(c.color) ? c.color : Math.max(0, clientes.indexOf(c))) % COLORES.length];
+};
 const vars = (c) => { const k = colorDe(c); return `--c:${k.c};--t:${k.t}`; };
 
 function nuevoCliente(extra = {}) {
@@ -332,6 +341,9 @@ const TEMAS = [
   { id: "lavanda", n: "Lavanda", modo: "claro", f: "#F3F1FA", h: "#FFFFFF", a: "#6D4AE0" },
   { id: "oceano", n: "Océano", modo: "oscuro", f: "#06121B", h: "#0D1E2A", a: "#4FC3F7" },
   { id: "vino", n: "Vino", modo: "oscuro", f: "#13090D", h: "#201117", a: "#FF7AA2" },
+  { id: "cielo", n: "Cielo", modo: "claro", f: "#EEF4FB", h: "#FFFFFF", a: "#1D6FD8" },
+  { id: "grafito", n: "Grafito", modo: "oscuro", f: "#121212", h: "#1D1D1F", a: "#F6C344" },
+  { id: "bosque", n: "Bosque", modo: "oscuro", f: "#0A140F", h: "#13211A", a: "#6EE7A8" },
 ];
 const oscuroSistema = matchMedia("(prefers-color-scheme: dark)");
 function temaReal() {
@@ -665,10 +677,26 @@ function pintarRango() {
   let fin = mesHoy; [periodo, h].forEach((p) => { if (p > fin) fin = p; });
   const opciones = []; for (let p = fin; p >= ini; p = sumarMes(p, -1)) opciones.push(p);
   const html = opciones.map((p) => `<option value="${p}">${MESES[+p.slice(5) - 1].slice(0, 3)} ${p.slice(0, 4)}</option>`).join("");
-  $("#expDesde").innerHTML = html; $("#expHasta").innerHTML = html;
-  $("#expDesde").value = d; $("#expHasta").value = h;
-  $$("#rangoRapido .chip").forEach((c) => c.classList.toggle("on", c.dataset.r === "actual" && !rango));
+  $("#expDesde").innerHTML = html; $("#expHasta").innerHTML = html; $("#expMes").innerHTML = html;
+  $("#expDesde").value = d; $("#expHasta").value = h; $("#expMes").value = h;
+  // Un solo mes: el Excel de cada cliente lleva solo las facturas de ese mes. Varios meses: una hoja por mes.
+  const varios = modoVarios || d !== h;
+  $$("#segModoRango button").forEach((b) => { const on = (b.dataset.m === "varios") === varios; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
+  $("#campoUnMes").hidden = varios; $("#campoVarios").hidden = !varios;
+  const mesAnt = sumarMes(mesDe(hoy), -1);
+  $$("#rangoRapido .chip").forEach((c) => {
+    c.hidden = !varios && c.hasAttribute("data-varios");
+    c.classList.toggle("on", !varios && ((c.dataset.r === "actual" && d === periodo) || (c.dataset.r === "anterior" && d === mesAnt && d !== periodo)));
+  });
 }
+let modoVarios = false;
+$("#segModoRango").onclick = (e) => {
+  const b = e.target.closest("[data-m]"); if (!b) return;
+  const { h } = rangoAct();
+  modoVarios = b.dataset.m === "varios";
+  if (!modoVarios) setRango(h, h); else renderExportar();
+};
+$("#expMes").onchange = (e) => setRango(e.target.value, e.target.value);
 function setRango(d, h) {
   if (d > h) [d, h] = [h, d];
   rango = d === periodo && h === periodo ? null : { d, h };
@@ -678,6 +706,7 @@ $("#expDesde").onchange = () => setRango($("#expDesde").value, $("#expHasta").va
 $("#expHasta").onchange = () => setRango($("#expDesde").value, $("#expHasta").value);
 $("#rangoRapido").onclick = (e) => {
   const b = e.target.closest("[data-r]"); if (!b) return;
+  modoVarios = b.hasAttribute("data-varios");
   const mesHoy = mesDe(hoy), anio = hoy.getFullYear();
   const r = { actual: [periodo, periodo], anterior: [sumarMes(mesHoy, -1), sumarMes(mesHoy, -1)], tres: [sumarMes(mesHoy, -2), mesHoy],
     anio: [`${anio}-01`, mesHoy], pasado: [`${anio - 1}-01`, `${anio - 1}-12`] }[b.dataset.r];
@@ -688,7 +717,7 @@ function renderExportar() {
   const { d, h } = rangoAct(), uno = unMes();
   pintarRango();
   $("#expTitulo").textContent = uno ? `606 de ${mesNombre(d)}` : `Del ${mesCorto(d)} al ${mesCorto(h)}`;
-  $("#rangoTxt").textContent = uno ? mesNombre(d) : `${mesCorto(d)} a ${mesCorto(h)}`;
+  $("#rangoTxt").textContent = uno ? `Solo ${mesNombre(d)}` : `${mesCorto(d)} a ${mesCorto(h)}`;
   if (rango) $("#rangoCard").open = true;
 
   // Todos los clientes
@@ -842,11 +871,30 @@ $("#expCambiar").onclick = () => $("#clienteBtn").click();
 const frmC = $("#frmCliente");
 llenarSelect(frmC.tipo, TIPOS_BS); llenarSelect(frmC.pago, FORMAS_PAGO);
 let editCliente = null, destinoSelector = null;
-$("#swatches").innerHTML = COLORES.map((k, i) => `<label title="${k.n}"><input type="radio" name="color" value="${i}" aria-label="${k.n}"><span style="--c:${k.c}"></span></label>`).join("");
+// 12 colores + uno propio: el último cuadro abre el selector de color del teléfono o la PC
+const ICONO_PROPIO = `<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>`;
+$("#swatches").innerHTML = COLORES.map((k, i) => `<label title="${k.n}"><input type="radio" name="color" value="${i}" aria-label="${k.n}"><span style="--c:${k.c}"></span></label>`).join("") +
+  `<label class="sw-propio" title="Otro color"><input type="radio" name="color" value="propio" aria-label="Otro color"><span style="--c:var(--suave)">${ICONO_PROPIO}</span><input type="color" id="colorPropio" value="#7C3AED" aria-label="Elegir cualquier color"></label>`;
+function pintarPropio(span, hex) { span.style.setProperty("--c", hex); span.classList.add("lleno"); }
+$("#colorPropio").addEventListener("input", (e) => {
+  $("#swatches input[value=propio]").checked = true;
+  pintarPropio($(".sw-propio span"), e.target.value);
+});
+function marcarColor(c) {
+  const propio = c.color === "propio" && HEX.test(c.colorPropio || "");
+  $$("#swatches input[name=color]").forEach((r) => (r.checked = propio ? r.value === "propio" : +r.value === (Number.isInteger(c.color) ? c.color : 0) % COLORES.length));
+  const sp = $(".sw-propio span");
+  if (propio) { $("#colorPropio").value = c.colorPropio; pintarPropio(sp, c.colorPropio); }
+  else { sp.style.setProperty("--c", "var(--suave)"); sp.classList.remove("lleno"); }
+}
+function colorElegido() {
+  const v = ($("#swatches input[name=color]:checked") || {}).value || "0";
+  return v === "propio" ? { color: "propio", colorPropio: $("#colorPropio").value } : { color: +v };
+}
 function abrirCliente(id) {
   editCliente = id ? clientes.find((c) => c.id === id) : null;
   const c = editCliente || nuevoCliente();
-  $$("#swatches input").forEach((r) => (r.checked = +r.value === (c.color == null ? 0 : c.color) % COLORES.length));
+  marcarColor(c);
   ["nombre", "rnc", "tipo", "pago", "destino"].forEach((k) => (frmC[k].value = c[k] || ""));
   $("#tituloCliente").textContent = editCliente ? "Editar cliente" : "Nuevo cliente";
   $("#btnBorrarCliente").hidden = !editCliente;
@@ -861,13 +909,54 @@ frmC.onsubmit = (e) => {
   const rnc = soloDigitos(frmC.rnc.value);
   if (!(rnc.length === 9 || rnc.length === 11)) { $("[data-ce=rnc]").textContent = "El RNC lleva 9 dígitos y la cédula 11."; return; }
   if (clientes.some((c) => c.rnc === rnc && c !== editCliente)) { $("[data-ce=rnc]").textContent = "Ya tienes un cliente con ese RNC."; return; }
-  const datos = { nombre: frmC.nombre.value.trim(), rnc, tipo: frmC.tipo.value, pago: frmC.pago.value, destino: frmC.destino.value, color: +(($("#swatches input:checked") || {}).value || 0), modificado: Date.now() };
+  const datos = { nombre: frmC.nombre.value.trim(), rnc, tipo: frmC.tipo.value, pago: frmC.pago.value, destino: frmC.destino.value, ...colorElegido(), modificado: Date.now() };
   if (editCliente) Object.assign(editCliente, datos);
   else { const c = nuevoCliente(datos); clientes.push(c); clienteId = c.id; }
   guardarTodo(); $("#dlgCliente").close();
   toast(editCliente ? "Cliente actualizado" : "Cliente agregado");
   if (!editCliente) elegirCliente(clienteId); else render();
 };
+// ---------- Colores de las carpetas de todos los clientes (se guardan al tocar) ----------
+function filaColor(c) {
+  const k = colorDe(c), propio = c.color === "propio";
+  return `<div class="col-fila" data-cli="${c.id}">
+    <div class="col-cab"><span class="mini-carpeta" style="${vars(c)}"><i></i><b>${esc(iniciales(c.nombre))}</b></span><span class="col-nom">${esc(c.nombre)}</span></div>
+    <div class="col-sw">${COLORES.map((x, i) => `<button type="button" class="sw${!propio && colorDe(c) === x ? " on" : ""}" data-col="${i}" style="--c:${x.c}" aria-label="${x.n}" title="${x.n}"></button>`).join("")}
+      <label class="sw sw-mas${propio ? " on" : ""}" style="--c:${propio ? k.c : "var(--suave)"}" title="Otro color">${propio ? "" : ICONO_PROPIO}<input type="color" value="${propio ? k.c : "#7C3AED"}" aria-label="Elegir cualquier color para ${esc(c.nombre)}"></label></div>
+  </div>`;
+}
+function pintarColores() {
+  $("#listaColores").innerHTML = [...clientes].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map(filaColor).join("")
+    || `<p class="nota">Todavía no hay clientes.</p>`;
+}
+function cambiarColor(fila, datos) {
+  const c = clientes.find((x) => x.id === fila.dataset.cli); if (!c) return;
+  Object.assign(c, datos, { modificado: Date.now() });
+  if (datos.color !== "propio") delete c.colorPropio;
+  guardarTodo();
+  const nueva = document.createElement("div"); nueva.innerHTML = filaColor(c);
+  fila.replaceWith(nueva.firstElementChild);
+  render();
+}
+function abrirColores() { pintarColores(); $("#dlgColores").showModal(); }
+$("#btnColores").onclick = abrirColores;
+$("#btnColoresV").onclick = abrirColores;
+$("#btnCerrarColores").onclick = () => $("#dlgColores").close();
+$("#dlgColores").addEventListener("click", (e) => {
+  if (e.target === $("#dlgColores")) return $("#dlgColores").close();
+  const b = e.target.closest("[data-col]"); if (b) cambiarColor(b.closest(".col-fila"), { color: +b.dataset.col });
+});
+// Mientras se mueve el selector solo se ve; al soltarlo se guarda
+$("#dlgColores").addEventListener("input", (e) => {
+  if (e.target.type !== "color") return;
+  const f = e.target.closest(".col-fila"), lab = e.target.parentElement;
+  lab.style.setProperty("--c", e.target.value); lab.classList.add("on"); lab.querySelector("svg") && lab.querySelector("svg").remove();
+  const m = f.querySelector(".mini-carpeta"); m.style.setProperty("--c", e.target.value); m.style.setProperty("--t", textoSobre(e.target.value));
+});
+$("#dlgColores").addEventListener("change", (e) => {
+  if (e.target.type === "color") cambiarColor(e.target.closest(".col-fila"), { color: "propio", colorPropio: e.target.value });
+});
+
 // ---------- Quitar clientes: se eligen, se ve qué se pierde, se confirma y se puede deshacer ----------
 const frmQ = $("#frmQuitarCli");
 function abrirQuitar(preId = null) {

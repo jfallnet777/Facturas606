@@ -1,4 +1,4 @@
-# Factura 606 · v10
+# Factura 606 · v11
 
 Una PWA para contadores con varios clientes de iguala. Lee las facturas electrónicas (e-CF) **sin IA y sin servidores**, avisa de lo que hay que revisar y arma el **Excel para copiar y pegar en la herramienta Formato 606 de la DGII**.
 
@@ -61,3 +61,7 @@ Una PWA para contadores con varios clientes de iguala. Lee las facturas electró
 - **Suplidores** (Ajustes): añadir, corregir (corrige también sus facturas), quitar con deshacer, y **Pegar lista** con dos columnas copiadas de Excel (RNC y nombre).
 - **Quitar clientes:** en Clientes (abajo) o Ajustes. Se marcan uno o varios, se ve cuántas facturas se pierden, hay que escribir BORRAR si tienen facturas, y se puede deshacer unos segundos.
 - **12 colores de carpeta:** se agregaron Turquesa, Lima, Rojo y Canela. Los 8 de antes no cambian.
+## Colores, temas y Excel de un solo mes (v11)
+- **Colores de las carpetas:** en Clientes (abajo) → **Colores**, o Ajustes → Colores de las carpetas. Se cambia el color de cada cliente con un toque. El último cuadro abre el selector del teléfono o la PC para elegir **cualquier color**; el texto de la carpeta se pone blanco u oscuro solo. También está en la ficha del cliente. Se guarda como `color: "propio"` y `colorPropio: "#rrggbb"`.
+- **Temas:** se agregaron Cielo (claro), Grafito y Bosque (oscuros). Son 11 en total con Auto.
+- **Período del Excel:** en Exportar → Período hay **Un solo mes** (por defecto) o **Varios meses**. Con un solo mes, el Excel de cada cliente (y "Descargar los N Excel") lleva solo las facturas del mes elegido. Con varios meses sale una hoja por mes.

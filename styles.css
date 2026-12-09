@@ -55,6 +55,9 @@
 :root[data-tema="arena"] { --papel: #F4EFE6; --hoja: #FFFDF8; --tinta: #231C13; --tinta-2: #4B4135; --tinta-3: #7A6E5F; --linea: #E8DFD0; --suave: #F5EEE2; --borde: rgba(35,28,19,.08); --azul: #B4532A; --azul-suave: #F8E4D8; --vidrio: rgba(244,239,230,.8); --nav-bg: rgba(35,28,19,.9); --negro: #231C13; }
 :root[data-tema="menta"] { --papel: #EDF5F0; --hoja: #FFFFFF; --tinta: #0E1F18; --tinta-2: #31473E; --tinta-3: #5D7268; --linea: #D9E7DF; --suave: #EFF6F2; --borde: rgba(14,31,24,.07); --azul: #0E8A62; --azul-suave: #DBF3E9; --vidrio: rgba(237,245,240,.8); --nav-bg: rgba(12,34,26,.9); --negro: #0E1F18; }
 :root[data-tema="lavanda"] { --papel: #F3F1FA; --hoja: #FFFFFF; --tinta: #17132B; --tinta-2: #3E3858; --tinta-3: #6A6487; --linea: #E3DFF1; --suave: #F4F1FC; --borde: rgba(23,19,43,.07); --azul: #6D4AE0; --azul-suave: #ECE6FF; --vidrio: rgba(243,241,250,.8); --nav-bg: rgba(23,19,43,.9); --negro: #17132B; }
+:root[data-tema="cielo"] { --papel: #EEF4FB; --hoja: #FFFFFF; --tinta: #0F1B2D; --tinta-2: #33445C; --tinta-3: #5F7089; --linea: #DCE6F2; --suave: #F0F5FC; --borde: rgba(15,27,45,.07); --azul: #1D6FD8; --azul-suave: #E0ECFC; --vidrio: rgba(238,244,251,.8); --nav-bg: rgba(15,27,45,.9); --negro: #0F1B2D; }
+:root[data-tema="grafito"] { --papel: #121212; --hoja: #1D1D1F; --tinta: #F2F2F3; --tinta-2: #C1C1C6; --tinta-3: #929299; --linea: #2E2E33; --suave: #26262A; --azul: #F6C344; --azul-suave: #3A3215; --vidrio: rgba(18,18,18,.74); --nav-bg: rgba(34,34,37,.9); }
+:root[data-tema="bosque"] { --papel: #0A140F; --hoja: #13211A; --tinta: #E9F5EE; --tinta-2: #B3CABD; --tinta-3: #84A090; --linea: #22372C; --suave: #1A2C22; --azul: #6EE7A8; --azul-suave: #173726; --vidrio: rgba(10,20,15,.74); --nav-bg: rgba(22,40,31,.9); }
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
@@ -416,10 +419,10 @@ dialog::backdrop { background: rgba(10,12,20,.5); -webkit-backdrop-filter: blur(
 .alerta.ancha { max-width: 480px; }
 .alerta h2 { margin: 0 0 14px; font-size: 1.2rem; font-weight: 800; }
 .alerta p { margin: 0 0 18px; }
-.swatches { display: grid; grid-template-columns: repeat(6, 40px); gap: 10px; justify-content: start; }
+.swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); gap: 8px; justify-content: start; }
 .swatches label { position: relative; }
 .swatches input { position: absolute; opacity: 0; }
-.swatches span { display: block; width: 40px; height: 40px; border-radius: 4px 12px 12px 12px; background: linear-gradient(170deg, rgba(255,255,255,.25), transparent 60%), var(--c); border: 3px solid transparent; cursor: pointer; transition: transform .2s var(--resorte); }
+.swatches span { display: grid; place-items: center; width: 100%; aspect-ratio: 1; height: auto; border-radius: 4px 12px 12px 12px; background: linear-gradient(170deg, rgba(255,255,255,.25), transparent 60%), var(--c); border: 3px solid transparent; cursor: pointer; transition: transform .2s var(--resorte); }
 .swatches input:checked + span { transform: scale(1.1); }
 .swatches input:checked + span { border-color: var(--tinta); box-shadow: inset 0 0 0 2px var(--hoja); }
 .swatches input:focus-visible + span { outline: 2.5px solid var(--azul); outline-offset: 2px; }
@@ -869,3 +872,29 @@ html[data-bloqueada] :is(.top, main, .nav, .cola, .toast) { visibility: hidden; 
 #frmCliente .fila-btn { flex-wrap: nowrap; gap: 8px; }
 #frmCliente .fila-btn .btn { padding-inline: 15px; white-space: nowrap; }
 #frmCliente #btnBorrarCliente { padding-inline: 8px; margin-left: -8px; }
+
+/* Color propio y pantalla de colores */
+.sw-propio { position: relative; }
+.sw-propio span { color: var(--tinta-3); box-shadow: inset 0 0 0 1.5px var(--linea); }
+.sw-propio span.lleno { box-shadow: none; }
+.sw-propio span.lleno svg { display: none; }
+.sw-propio span svg { width: 18px; height: 18px; }
+.swatches input[type=color], .sw-mas input[type=color] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.lista-colores { display: flex; flex-direction: column; gap: 10px; }
+.col-fila { background: var(--hoja); border-radius: 16px; padding: 11px 12px 12px; box-shadow: inset 0 0 0 1px var(--borde); }
+.col-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-width: 0; }
+.col-nom { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-carpeta { position: relative; flex: none; width: 44px; height: 32px; border-radius: 3px 9px 9px 9px; background: linear-gradient(170deg, rgba(255,255,255,.25), transparent 60%), var(--c); color: var(--t); display: grid; place-items: center; font: 800 .7rem var(--ui); margin-top: 5px; transition: background-color .3s; }
+.mini-carpeta i { position: absolute; left: 0; top: -5px; width: 20px; height: 7px; border-radius: 4px 6px 0 0; background: var(--c); filter: brightness(.9); }
+.col-sw { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+.sw { position: relative; aspect-ratio: 1; border: 0; padding: 0; border-radius: 3px 9px 9px 9px; background: var(--c); cursor: pointer; display: grid; place-items: center; color: var(--tinta-3); transition: transform .2s var(--resorte); }
+.sw svg { width: 16px; height: 16px; }
+.sw-mas:not(.on) { box-shadow: inset 0 0 0 1.5px var(--linea); }
+.sw:active { transform: scale(.9); }
+.sw.on { box-shadow: 0 0 0 2px var(--hoja), 0 0 0 4px var(--tinta); transform: scale(1.04); }
+
+/* Período del Excel: un solo mes o varios */
+.segmento.seg-2 { grid-template-columns: repeat(2, 1fr); margin-top: 4px; }
+.segmento.seg-2::before { width: calc((100% - 8px) / 2); }
+.nota-modo { margin: -4px 2px 6px !important; font-size: .8rem; color: var(--tinta-3); }
+.pie-clientes { gap: 6px; }

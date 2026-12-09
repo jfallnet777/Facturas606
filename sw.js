@@ -2,7 +2,7 @@
 // La app: primero la red (sin caché del navegador) para que cada actualización llegue completa;
 // la copia guardada solo se usa si no hay internet.
 // Las librerías (LIBRERIAS) y las letras: primero la copia guardada, porque no cambian.
-const VERSION = "2026.12.08-10";
+const VERSION = "2026.12.08-11";
 const CACHE = "f606-" + VERSION;
 const CACHE_LIB = "f606-lib-2"; // no se borra al actualizar la app: así no hay que bajar 12 MB otra vez
 // Todos los archivos van sueltos en la misma carpeta; estas son las librerías (lector.js, ARCHIVOS_LIB)
