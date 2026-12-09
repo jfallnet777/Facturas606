@@ -1,4 +1,4 @@
-# Factura 606 · v9
+# Factura 606 · v10
 
 Una PWA para contadores con varios clientes de iguala. Lee las facturas electrónicas (e-CF) **sin IA y sin servidores**, avisa de lo que hay que revisar y arma el **Excel para copiar y pegar en la herramienta Formato 606 de la DGII**.
 
@@ -53,3 +53,11 @@ Una PWA para contadores con varios clientes de iguala. Lee las facturas electró
 - **Temas:** Auto, Claro, Oscuro, Arena, Menta, Lavanda, Océano y Vino. Los colores están en `styles.css` (sección Temas) y la lista en `TEMAS` (`app.js`).
 - **Icono:** `icon-512.png`, `icon-192.png`, `apple-touch-icon.png` (iPhone) y `favicon-32.png`. Sirve también como icono adaptable de Android.
 - La página no se recarga al estirar hacia abajo (`overscroll-behavior`).
+## Lector QR, suplidores, quitar clientes y colores (v10)
+- **Lector QR nuevo:** usa ZXing (`zxing-reader.js` + `zxing_reader.wasm`, licencia MIT en `LICENSE-zxing-wasm.txt`), el mismo motor de las apps de escáner. En Android usa primero el lector del celular; jsQR queda de respaldo.
+  - En fotos y PDF busca el QR en toda la imagen y por partes (lo agranda si es chico). Si hay varios QR, elige el de la factura electrónica.
+  - En la ráfaga la cámara queda abierta entre facturas. Lee el centro de la imagen a buena resolución, ignora los QR que no son de e-CF y no vuelve a abrir la factura que acabas de guardar. Hay botón de linterna y de acercar si el celular los tiene, y un pitido y destello al leer.
+- **Suplidor:** el QR de la DGII no trae el nombre, solo el RNC. El nombre sale de la lista de suplidores; si el RNC es nuevo, la ráfaga lo marca y pide escribirlo una vez. En PDF y fotos, el lector de texto busca "Razón social", nombres con SRL/SAS/SA o la línea encima del RNC, y descarta títulos, direcciones y el bloque del cliente.
+- **Suplidores** (Ajustes): añadir, corregir (corrige también sus facturas), quitar con deshacer, y **Pegar lista** con dos columnas copiadas de Excel (RNC y nombre).
+- **Quitar clientes:** en Clientes (abajo) o Ajustes. Se marcan uno o varios, se ve cuántas facturas se pierden, hay que escribir BORRAR si tienen facturas, y se puede deshacer unos segundos.
+- **12 colores de carpeta:** se agregaron Turquesa, Lima, Rojo y Canela. Los 8 de antes no cambian.

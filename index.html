@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-version="2026.12.08-9">
+<html lang="es" data-version="2026.12.08-10">
 <head>
 <meta charset="utf-8">
 <script>
@@ -59,7 +59,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026.12.08-9">
+<link rel="stylesheet" href="styles.css?v=2026.12.08-10">
 </head>
 <body>
 
@@ -117,6 +117,7 @@
       <button class="btn" id="btnNuevoCliente"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button>
     </div>
     <div id="listaClientes"></div>
+    <div class="pie-clientes" id="pieClientes"><button class="btn fantasma chico" id="btnQuitarClientesV"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Quitar clientes</button></div>
   </section>
 
   <!-- ================= CAPTURAR ================= -->
@@ -262,13 +263,13 @@
     <h2 class="seccion-tit">Clientes y suplidores</h2>
     <div class="grupo lista-ajustes">
       <button class="fila-accion" id="btnEditarCliente"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span>Editar el cliente actual<small id="ajCliente"></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <div class="fila-accion estatica"><span class="ic-tile"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M16 11l2 2 4-4"/></svg></span><span>Suplidores recordados<small id="ajSuplidores"></small></span></div>
-      <button class="fila-accion" id="btnOlvidarSup"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><span>Olvidar suplidores<small>Deja de autocompletar nombres y tipos de gasto</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="fila-accion" id="btnSuplidores"><span class="ic-tile"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M18 8v6M15 11h6"/></svg></span><span>Suplidores<small id="ajSuplidores"></small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="fila-accion" id="btnQuitarClientes"><span class="ic-tile tile-peligro"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><span><span class="peligro-txt">Quitar clientes</span><small>Elige uno o varios; se puede deshacer al momento</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <h2 class="seccion-tit">Lectura de facturas</h2>
     <div class="grupo lista-ajustes">
       <label class="fila-accion"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 12h8"/></svg></span><span>Leer el ITBIS de las fotos con QR<small>Más lento, pero el ITBIS sale de la factura y no hay que confirmarlo</small></span><input type="checkbox" class="interruptor" id="chkOcrQR"></label>
-      <button class="fila-accion" id="btnOffline"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M3 9a13 13 0 0118 0M6.5 12.5a8 8 0 0111 0M10 16a3 3 0 014 0"/><circle cx="12" cy="19" r=".8"/></svg></span><span>Preparar para usar sin internet<small>Descarga una vez el lector de QR, de texto y de PDF (unos 12 MB)</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="fila-accion" id="btnOffline"><span class="ic-tile"><svg viewBox="0 0 24 24"><path d="M3 9a13 13 0 0118 0M6.5 12.5a8 8 0 0111 0M10 16a3 3 0 014 0"/><circle cx="12" cy="19" r=".8"/></svg></span><span>Preparar para usar sin internet<small>Descarga una vez el lector de QR, de texto y de PDF (unos 13 MB)</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <h2 class="seccion-tit">Respaldo y otros equipos</h2>
     <div class="grupo lista-ajustes">
@@ -313,10 +314,65 @@
       <select name="destino"><option value="bienes">Bienes</option><option value="servicios">Servicios</option></select></label>
     <fieldset class="colores"><legend>Color del cliente</legend><div class="swatches" id="swatches"></div></fieldset>
     <div class="fila-btn">
-      <button type="button" class="btn fantasma peligro-txt" id="btnBorrarCliente">Borrar</button>
+      <button type="button" class="btn fantasma peligro-txt" id="btnBorrarCliente" aria-label="Quitar este cliente">Quitar</button>
       <span style="flex:1"></span>
       <button type="button" class="btn sec" id="btnCancelarCliente">Cancelar</button>
       <button type="submit" class="btn">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Suplidores: lista, añadir, editar, pegar desde Excel -->
+<dialog id="dlgSuplidores" class="hoja">
+  <div class="hoja-asa"></div>
+  <div class="sup-cab"><h2>Suplidores</h2><span class="sup-cuenta" id="supCuenta"></span></div>
+  <p class="sup-intro">El QR de la factura no trae el nombre: se toma de aquí por el RNC.</p>
+  <div class="buscador plano"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="buscarSup" placeholder="Nombre o RNC"></div>
+  <div class="sup-acc">
+    <button class="btn" id="btnNuevoSup"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Añadir</button>
+    <button class="btn sec" id="btnPegarSup"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h4"/></svg>Pegar lista</button>
+  </div>
+  <div id="listaSup" class="sel-clientes"></div>
+  <div class="fila-btn sup-pie"><button class="btn fantasma peligro-txt chico" id="btnOlvidarSup">Olvidar todos</button><span style="flex:1"></span><button class="btn sec" id="btnCerrarSup">Listo</button></div>
+</dialog>
+
+<dialog id="dlgSup" class="alerta">
+  <form id="frmSup" method="dialog" novalidate>
+    <h2 id="supTitulo">Añadir suplidor</h2>
+    <label class="campo"><span>RNC o cédula</span><input name="rnc" inputmode="numeric" maxlength="13" autocomplete="off" placeholder="9 u 11 dígitos"><small class="err" data-se="rnc"></small></label>
+    <label class="campo"><span>Nombre</span><input name="nombre" autocomplete="off" placeholder="Ej. Ferretería El Martillo SRL"><small class="err" data-se="nombre"></small></label>
+    <p class="clave-nota" id="supNota" hidden></p>
+    <div class="fila-btn">
+      <button type="button" class="btn fantasma peligro-txt" id="btnBorrarSup">Quitar</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn sec" id="btnCancelarSup">Cancelar</button>
+      <button type="submit" class="btn">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPegarSup" class="alerta ancha">
+  <form id="frmPegarSup" method="dialog" novalidate>
+    <h2>Pegar una lista de suplidores</h2>
+    <p class="clave-intro">Copia en Excel dos columnas, <b>RNC</b> y <b>Nombre</b>, y pégalas aquí. También sirve escribir uno por línea: <span class="mono">101001234, Distribuidora Corripio</span></p>
+    <textarea name="lista" rows="7" class="area-lista" spellcheck="false" placeholder="101001234&#9;Distribuidora Corripio SAS&#10;130456789&#9;Ferretería El Martillo SRL"></textarea>
+    <p class="pegar-resumen" id="pegarResumen"></p>
+    <div class="fila-btn"><button type="button" class="btn sec" id="btnCancelarPegar">Cancelar</button><button type="submit" class="btn" id="btnOkPegar" disabled>Agregar</button></div>
+  </form>
+</dialog>
+
+<!-- Quitar clientes (con confirmación y deshacer) -->
+<dialog id="dlgQuitarCli" class="alerta ancha">
+  <form id="frmQuitarCli" method="dialog" novalidate>
+    <div class="clave-cab"><span class="ic-tile tile-peligro"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span><h2>Quitar clientes</h2></div>
+    <p class="clave-intro" id="quitarIntro">Marca los clientes que ya no llevas.</p>
+    <div class="quitar-lista" id="quitarLista"></div>
+    <div class="quitar-resumen" id="quitarResumen" hidden></div>
+    <label class="campo" id="quitarConfirma" hidden><span>Para confirmar, escribe <b>BORRAR</b></span><input name="conf" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <button type="button" class="btn fantasma chico quitar-resp" id="quitarRespaldo"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>Guardar un respaldo antes</button>
+    <div class="fila-btn">
+      <button type="button" class="btn sec" id="quitarCancelar">Cancelar</button>
+      <button type="submit" class="btn btn-peligro" id="quitarOk" disabled>Quitar</button>
     </div>
   </form>
 </dialog>
@@ -331,15 +387,21 @@
   </div>
   <div class="visor">
     <video id="video" playsinline muted></video>
-    <div class="mira"><i></i><i></i><i></i><i></i></div>
+    <div class="mira" id="mira"><i></i><i></i><i></i><i></i></div>
     <p class="visor-txt" id="estadoQR">Abriendo la cámara…</p>
+    <div class="visor-ctl">
+      <button type="button" class="ctl-btn" id="btnLinterna" hidden aria-pressed="false" aria-label="Linterna"><svg viewBox="0 0 24 24"><path d="M8 3h8l-1.5 5h-5z"/><path d="M9.5 8h5v12a1.5 1.5 0 01-1.5 1.5h-2A1.5 1.5 0 019.5 20z"/><path d="M12 12.5v2.5"/></svg></button>
+      <button type="button" class="ctl-btn" id="btnZoom" hidden aria-label="Acercar la cámara"><b>1×</b></button>
+    </div>
   </div>
 
   <!-- Panel rápido tras leer un QR -->
   <form class="rapido" id="rapido" novalidate hidden>
     <div class="rp-alerta" id="rpAlerta" hidden></div>
     <div class="rp-cab">
-      <input name="suplidor" class="rp-sup" placeholder="Nombre del suplidor" autocomplete="off">
+      <input name="suplidor" class="rp-sup" placeholder="Nombre del suplidor" autocomplete="off" list="dlSuplidoresRp">
+      <datalist id="dlSuplidoresRp"></datalist>
+      <small class="rp-nuevo" id="rpNuevo" hidden>Suplidor nuevo: escribe su nombre una vez y se recordará</small>
       <span class="rp-meta mono" id="rpMeta"></span>
     </div>
     <div class="rp-montos">
@@ -575,10 +637,10 @@
   });
 })();
 </script>
-<script src="catalogos.js?v=2026.12.08-9"></script>
-<script src="reglas606.js?v=2026.12.08-9"></script>
-<script src="lector.js?v=2026.12.08-9"></script>
-<script src="xlsx.js?v=2026.12.08-9"></script>
-<script src="app.js?v=2026.12.08-9"></script>
+<script src="catalogos.js?v=2026.12.08-10"></script>
+<script src="reglas606.js?v=2026.12.08-10"></script>
+<script src="lector.js?v=2026.12.08-10"></script>
+<script src="xlsx.js?v=2026.12.08-10"></script>
+<script src="app.js?v=2026.12.08-10"></script>
 </body>
 </html>

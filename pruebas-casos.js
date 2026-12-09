@@ -104,6 +104,21 @@ prueba("QR de consumo (no trae fecha)", () => {
   const q = interpretarQR("https://fc.dgii.gov.do/ecf/ConsultaTimbreFC?RncEmisor=101001234&ENCF=E320000000123&MontoTotal=1500.00&CodigoSeguridad=xyz");
   igual([q.ncf, q.fecha, q.total], ["E320000000123", "", 1500]);
 });
+prueba("QR con &amp; (copiado de una página) se lee igual", () => igual(interpretarQR(URL_QR.replace(/&/g, "&amp;")).ncf, "E310000045210"));
+prueba("Un QR que no es de factura no se acepta", () => { igual(interpretarQR("https://wa.me/18095551234"), null); igual(interpretarQR("Hola"), null); igual(interpretarQR("https://ecf.dgii.gov.do/x?RncEmisor=12345&ENCF=E310000045210"), null); });
+prueba("Suplidor: nombre de la primera línea de la e-CF", () => igual(extraerDeTexto(ECF_IMPRESO, "131558877").suplidor, "DISTRIBUIDORA CORRIPIO SAS"));
+prueba("Suplidor: no toma el título ni la dirección", () => {
+  const t = `FACTURA DE CREDITO FISCAL ELECTRONICA\nC/ Duarte #45, Santiago\nFERRETERIA EL MARTILLO SRL\nRNC: 130456789\ne-NCF: E310000000077\nCliente: Colmado Don Pedro SRL`;
+  igual(extraerDeTexto(t, "131558877").suplidor, "FERRETERIA EL MARTILLO SRL");
+});
+prueba("Suplidor: usa la etiqueta Razón social del emisor", () => {
+  const t = `Logo\nRazón Social Emisor: Papelería La Moderna, SRL\nRNC Emisor: 131234567\nRazón Social Comprador: Colmado Don Pedro SRL`;
+  igual(extraerDeTexto(t, "131558877").suplidor, "Papelería La Moderna, SRL");
+});
+prueba("Suplidor: no confunde el nombre del cliente", () => {
+  const t = `e-NCF E310000000099\nCLIENTE: COLMADO DON PEDRO SRL\nRNC 131558877`;
+  igual(extraerDeTexto(t, "131558877").suplidor, "");
+});
 prueba("QR + texto: usa el ITBIS impreso si el total cuadra", () => {
   const c = combinarQRyTexto(interpretarQR(URL_QR), extraerDeTexto(ECF_IMPRESO, "131558877"));
   igual([c.itbisEstimado, c.itbis, c.subtotal], [false, 162, 1150]);

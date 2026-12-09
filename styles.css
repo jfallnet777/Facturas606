@@ -122,7 +122,7 @@ body.sin-cliente .cliente-btn, body:not(.sin-cliente) .top-titulo { display: non
 
 /* ---------- Botones ---------- */
 .btn { border: 0; border-radius: 14px; padding: 12px 18px; font-weight: 700; letter-spacing: -.01em; background: var(--negro); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; white-space: nowrap; text-decoration: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 2px rgba(14,18,32,.12); transition: transform .18s var(--resorte), box-shadow .2s, background-color .2s, color .2s, opacity .2s; }
-:root[data-modo="oscuro"] .btn:not(.sec):not(.fantasma):not(.sol):not(.excel) { background: #EEF0F6; color: #0E1220; }
+:root[data-modo="oscuro"] .btn:not(.sec):not(.fantasma):not(.sol):not(.excel):not(.btn-peligro) { background: #EEF0F6; color: #0E1220; }
 
 @media (hover: hover) { .btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 18px -8px rgba(14,18,32,.45); } }
 .btn:not(:disabled):active { transform: scale(.97); }
@@ -416,7 +416,7 @@ dialog::backdrop { background: rgba(10,12,20,.5); -webkit-backdrop-filter: blur(
 .alerta.ancha { max-width: 480px; }
 .alerta h2 { margin: 0 0 14px; font-size: 1.2rem; font-weight: 800; }
 .alerta p { margin: 0 0 18px; }
-.swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.swatches { display: grid; grid-template-columns: repeat(6, 40px); gap: 10px; justify-content: start; }
 .swatches label { position: relative; }
 .swatches input { position: absolute; opacity: 0; }
 .swatches span { display: block; width: 40px; height: 40px; border-radius: 4px 12px 12px 12px; background: linear-gradient(170deg, rgba(255,255,255,.25), transparent 60%), var(--c); border: 3px solid transparent; cursor: pointer; transition: transform .2s var(--resorte); }
@@ -811,3 +811,61 @@ html[data-bloqueada] :is(.top, main, .nav, .cola, .toast) { visibility: hidden; 
 .fuerza[data-p="3"] i:nth-child(-n+3) { background: var(--verde); }
 .fuerza[data-p="4"] i { background: var(--verde); }
 .sel-mini { flex: none; border: 1.5px solid var(--linea); background: var(--suave); color: var(--tinta); border-radius: 11px; padding: 7px 8px; font-weight: 700; font-size: .85rem; }
+/* =====================================================================
+   Lector QR: controles de cámara y aviso de lectura
+   ===================================================================== */
+.visor-ctl { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.ctl-btn { width: 46px; height: 46px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; background: rgba(12,14,22,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); transition: background-color .2s, transform .2s var(--resorte); }
+.ctl-btn svg { width: 22px; height: 22px; }
+.ctl-btn b { font: 800 .9rem var(--ui); }
+.ctl-btn:active { transform: scale(.92); }
+.ctl-btn[aria-pressed="true"] { background: var(--sol); color: #2B2000; }
+/* Destello breve al leer un QR (solo en el momento de la lectura) */
+.mira.leido i { animation: none; border-color: #4ADE80; }
+.mira.leido { animation: leido .55s ease-out; }
+@keyframes leido { 0% { box-shadow: 0 0 0 100vmax rgba(0,0,0,.5), inset 0 0 0 0 rgba(74,222,128,0); } 30% { box-shadow: 0 0 0 100vmax rgba(0,0,0,.5), inset 0 0 0 6px rgba(74,222,128,.85); } 100% { box-shadow: 0 0 0 100vmax rgba(0,0,0,.5), inset 0 0 0 0 rgba(74,222,128,0); } }
+.rp-sup.nuevo { border-bottom-color: var(--ambar); }
+.rp-sup.nuevo::placeholder { color: var(--ambar); }
+.rp-nuevo { display: block; margin: -2px 0 4px; font-size: .76rem; font-weight: 600; color: var(--ambar); }
+
+/* =====================================================================
+   Suplidores
+   ===================================================================== */
+.sup-cab { display: flex; align-items: center; gap: 8px; }
+.sup-cab h2 { margin-bottom: 4px !important; }
+.sup-cuenta { font: 700 .76rem var(--ui); background: var(--suave); color: var(--tinta-2); border-radius: 99px; padding: 2px 9px; margin-bottom: 4px; }
+.sup-cuenta:empty { display: none; }
+.sup-intro { margin: 0 0 12px 2px; color: var(--tinta-3); font-size: .84rem; }
+.sup-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+.sup-acc .btn svg { width: 18px; height: 18px; }
+.sup-pie { margin-top: 10px; }
+.cli .chev { width: 18px; height: 18px; color: var(--tinta-3); }
+.area-lista { width: 100%; border: 1.5px solid var(--linea); border-radius: 14px; background: var(--suave); color: var(--tinta); font: .86rem/1.5 var(--mono); padding: 10px 12px; resize: vertical; outline: none; tab-size: 14; }
+.area-lista:focus { border-color: var(--azul); background: var(--hoja); box-shadow: var(--anillo); }
+.pegar-resumen { min-height: 1.2em; margin: 8px 2px 14px !important; font-size: .82rem; color: var(--tinta-2); }
+
+/* =====================================================================
+   Quitar clientes
+   ===================================================================== */
+.pie-clientes { display: flex; justify-content: center; margin: 18px 0 6px; }
+.pie-clientes .btn { color: var(--tinta-3); gap: 6px; }
+.pie-clientes .btn svg { width: 17px; height: 17px; }
+.tile-peligro { background: color-mix(in srgb, var(--rojo) 14%, var(--hoja)) !important; color: var(--rojo) !important; }
+.btn.btn-peligro { background: var(--rojo); color: #fff; }
+.btn.btn-peligro:disabled { opacity: .45; }
+.quitar-lista { display: flex; flex-direction: column; gap: 6px; max-height: min(42vh, 330px); overflow: auto; overscroll-behavior: contain; margin: 0 -4px 12px; padding: 2px 4px; }
+.q-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 12px 9px 9px; border-radius: 15px; background: var(--suave); cursor: pointer; transition: background-color .2s, box-shadow .2s; position: relative; }
+.q-item input { position: absolute; opacity: 0; pointer-events: none; }
+.q-txt b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-txt small { display: block; font-size: .74rem; color: var(--tinta-3); }
+.q-check { width: 24px; height: 24px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--linea); background: var(--hoja); display: grid; place-items: center; transition: background-color .2s, box-shadow .2s; }
+.q-item:has(input:checked) { background: color-mix(in srgb, var(--rojo) 10%, var(--hoja)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rojo) 55%, transparent); }
+.q-item:has(input:checked) .q-check { background: var(--rojo); box-shadow: none; }
+.q-item:has(input:checked) .q-check::after { content: ""; width: 10px; height: 5px; border: 2.5px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); animation: pop .3s var(--resorte); }
+.q-item:has(input:focus-visible) { outline: 2.5px solid var(--azul); outline-offset: 2px; }
+.quitar-resumen { background: color-mix(in srgb, var(--rojo) 9%, var(--hoja)); color: var(--tinta); border-radius: 14px; padding: 11px 13px; font-size: .86rem; line-height: 1.45; margin-bottom: 12px; animation: aparece .3s var(--suave-mov); }
+#quitarConfirma input { text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }.quitar-resp { display: flex; align-items: center; gap: 6px; margin: -2px 0 12px; color: var(--tinta-2); }
+.quitar-resp svg { width: 17px; height: 17px; }
+#frmCliente .fila-btn { flex-wrap: nowrap; gap: 8px; }
+#frmCliente .fila-btn .btn { padding-inline: 15px; white-space: nowrap; }
+#frmCliente #btnBorrarCliente { padding-inline: 8px; margin-left: -8px; }

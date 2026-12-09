@@ -5,7 +5,7 @@
 // =====================================================================
 //  Versión y protección contra archivos mezclados
 // =====================================================================
-const VERSION_APP = "2026.12.08-9";
+const VERSION_APP = "2026.12.08-10";
 
 async function limpiarYRecargar() {
   try {
@@ -176,9 +176,11 @@ const avisosDe = (f) => validar(f, { cliente: clienteDe(f), esDuplicada });
 const necesitaRevision = (f) => avisosDe(f).length > 0;
 
 // Colores de carpeta (fondo y texto con buen contraste)
+// Colores de carpeta (12). Los 8 primeros no cambian de orden: los clientes guardan el número de su color.
 const COLORES = [
-  { c: "#F6C344", t: "#2B2000" }, { c: "#3B5BDB", t: "#FFFFFF" }, { c: "#2AA772", t: "#062A1B" }, { c: "#FF8A65", t: "#2B1007" },
-  { c: "#7DD3FC", t: "#062033" }, { c: "#B197FC", t: "#1E1240" }, { c: "#F783AC", t: "#2D0A18" }, { c: "#A3B1C2", t: "#141A22" },
+  { c: "#F6C344", t: "#2B2000", n: "Amarillo" }, { c: "#3B5BDB", t: "#FFFFFF", n: "Azul" }, { c: "#2AA772", t: "#062A1B", n: "Verde" }, { c: "#FF8A65", t: "#2B1007", n: "Coral" },
+  { c: "#7DD3FC", t: "#062033", n: "Celeste" }, { c: "#B197FC", t: "#1E1240", n: "Lila" }, { c: "#F783AC", t: "#2D0A18", n: "Rosa" }, { c: "#A3B1C2", t: "#141A22", n: "Gris" },
+  { c: "#14B8A6", t: "#032B27", n: "Turquesa" }, { c: "#A3D94E", t: "#1A2A05", n: "Lima" }, { c: "#E5484D", t: "#FFFFFF", n: "Rojo" }, { c: "#B07A4F", t: "#FFFFFF", n: "Canela" },
 ];
 const colorDe = (c) => COLORES[(c && Number.isInteger(c.color) ? c.color : Math.max(0, clientes.indexOf(c))) % COLORES.length];
 const vars = (c) => { const k = colorDe(c); return `--c:${k.c};--t:${k.t}`; };
@@ -284,7 +286,7 @@ $$(".segmento").forEach((s) => { syncSeg(s); obsSeg.observe(s, { attributes: tru
 // Un destello breve solo en los momentos clave (Excel descargado, enviado a la DGII)
 function celebrar(el) { reanimar(el, "hecho"); if (el) setTimeout(() => el.classList.remove("hecho"), 1200); }
 
-const TOAST_OK = /^(Contraseña (creada|cambiada|quitada)|Descargado|Guardada|Factura (guardada|actualizada)|Cliente (agregado|actualizado)|Marcado como enviado|Listo|ITBIS confirmado|Revisión terminada|Casillas|Datos enviados|\d+ (archivos|clientes|facturas|factura))/;
+const TOAST_OK = /^(Suplidor guardado|\d+ suplidor|Listo, se deshizo|Contraseña (creada|cambiada|quitada)|Descargado|Guardada|Factura (guardada|actualizada)|Cliente (agregado|actualizado)|Marcado como enviado|Listo|ITBIS confirmado|Revisión terminada|Casillas|Datos enviados|\d+ (archivos|clientes|facturas|factura))/;
 let _toastT;
 function toast(msg, accion) {
   $("#toast").classList.toggle("ok", TOAST_OK.test(msg));
@@ -534,6 +536,7 @@ function carpetaAbierta(c, e, variante) {
 }
 
 function renderClientes() {
+  $("#pieClientes").hidden = !clientes.length;
   const est = clientes.map((c) => ({ c, e: estadoCliente(c) }));
   const cuenta = { enviado: 0, listo: 0, revisar: 0, "vacio-e": 0 };
   est.forEach(({ e }) => cuenta[e.k]++);
@@ -770,7 +773,8 @@ function renderAjustes() {
   const cl = cliente();
   $("#btnEditarCliente").hidden = !cl;
   $("#ajCliente").textContent = cl ? `${cl.nombre} (${cl.rnc})` : "";
-  $("#ajSuplidores").textContent = `${Object.keys(sup).length} suplidores con nombre guardado`;
+  const ns = Object.keys(sup).length;
+  $("#ajSuplidores").textContent = ns ? `${ns} guardado${ns === 1 ? "" : "s"}: añade, corrige o pega una lista` : "Añade los tuyos o pega una lista desde Excel";
   $("#ajRespaldo").textContent = cfg.respaldo ? `Último: ${new Date(cfg.respaldo).toLocaleDateString("es-DO")} (hace ${diasDesde(cfg.respaldo)} días)` : "Todavía no has guardado ninguno";
   $("#chkOcrQR").checked = cfg.ocrConQR !== false;
   pintarSeguridad();
@@ -838,7 +842,7 @@ $("#expCambiar").onclick = () => $("#clienteBtn").click();
 const frmC = $("#frmCliente");
 llenarSelect(frmC.tipo, TIPOS_BS); llenarSelect(frmC.pago, FORMAS_PAGO);
 let editCliente = null, destinoSelector = null;
-$("#swatches").innerHTML = COLORES.map((k, i) => `<label><input type="radio" name="color" value="${i}" aria-label="Color ${i + 1}"><span style="--c:${k.c}"></span></label>`).join("");
+$("#swatches").innerHTML = COLORES.map((k, i) => `<label title="${k.n}"><input type="radio" name="color" value="${i}" aria-label="${k.n}"><span style="--c:${k.c}"></span></label>`).join("");
 function abrirCliente(id) {
   editCliente = id ? clientes.find((c) => c.id === id) : null;
   const c = editCliente || nuevoCliente();
@@ -864,17 +868,63 @@ frmC.onsubmit = (e) => {
   toast(editCliente ? "Cliente actualizado" : "Cliente agregado");
   if (!editCliente) elegirCliente(clienteId); else render();
 };
-$("#btnBorrarCliente").onclick = async () => {
-  const c = editCliente; if (!c) return;
-  const nf = facturas.filter((f) => f.clienteId === c.id).length;
-  if (!(await confirmar(`¿Borrar a ${c.nombre}${nf ? ` y sus ${nf} facturas` : ""}? Esto no se puede deshacer.`, "Borrar cliente", true))) return;
-  clientes = clientes.filter((x) => x !== c);
-  facturas.filter((f) => f.clienteId === c.id).forEach((f) => (borradas[f.id] = Date.now()));
-  facturas = facturas.filter((f) => f.clienteId !== c.id);
-  if (clienteId === c.id) clienteId = null;
-  guardarTodo(); $("#dlgCliente").close(); location.hash = "inicio"; irA();
-  toast("Cliente borrado");
-};
+// ---------- Quitar clientes: se eligen, se ve qué se pierde, se confirma y se puede deshacer ----------
+const frmQ = $("#frmQuitarCli");
+function abrirQuitar(preId = null) {
+  frmQ.reset();
+  $("#quitarIntro").textContent = preId ? "Revisa lo que se va a quitar." : "Marca los clientes que ya no llevas.";
+  $("#quitarLista").innerHTML = [...clientes].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((c) => {
+    const nf = facturas.filter((f) => f.clienteId === c.id).length;
+    return `<label class="q-item"><input type="checkbox" value="${c.id}"${c.id === preId ? " checked" : ""}>
+      <span class="cl-av" style="${vars(c)}">${esc(iniciales(c.nombre))}</span>
+      <span class="q-txt"><b>${esc(c.nombre)}</b><small class="mono">${esc(c.rnc)} · ${nf ? `${nf} factura${nf === 1 ? "" : "s"}` : "sin facturas"}</small></span>
+      <span class="q-check" aria-hidden="true"></span></label>`;
+  }).join("") || `<p class="nota">No hay clientes.</p>`;
+  resumenQuitar();
+  $("#dlgQuitarCli").showModal();
+}
+function marcadosQuitar() { return $$("#quitarLista input:checked").map((i) => clientes.find((c) => c.id === i.value)).filter(Boolean); }
+function resumenQuitar() {
+  const cs = marcadosQuitar(), ids = new Set(cs.map((c) => c.id));
+  const fs = facturas.filter((f) => ids.has(f.clienteId)), meses = new Set(fs.map((f) => f.periodo)).size;
+  const r = $("#quitarResumen"), pedir = fs.length > 0;
+  r.hidden = !cs.length;
+  r.innerHTML = cs.length ? `Se quita${cs.length === 1 ? "" : "n"} <b>${cs.length} cliente${cs.length === 1 ? "" : "s"}</b>${fs.length ? ` con <b>${fs.length} factura${fs.length === 1 ? "" : "s"}</b> de ${meses} mes${meses === 1 ? "" : "es"}` : ", sin facturas"}. Podrás deshacerlo unos segundos; después solo se recupera con un respaldo.` : "";
+  $("#quitarConfirma").hidden = !pedir;
+  const escrito = frmQ.conf.value.trim().toUpperCase() === "BORRAR";
+  $("#quitarOk").disabled = !cs.length || (pedir && !escrito);
+  $("#quitarOk").textContent = cs.length > 1 ? `Quitar ${cs.length}` : "Quitar";
+}
+$("#quitarLista").addEventListener("change", resumenQuitar);
+frmQ.conf.addEventListener("input", resumenQuitar);
+$("#quitarCancelar").onclick = () => $("#dlgQuitarCli").close();
+$("#quitarRespaldo").onclick = () => guardarRespaldo();
+frmQ.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if ($("#quitarOk").disabled) return;
+  const cs = marcadosQuitar(); if (!cs.length) return;
+  const ids = new Set(cs.map((c) => c.id));
+  const orden = new Map(clientes.map((c, i) => [c.id, i]));
+  const fq = facturas.filter((f) => ids.has(f.clienteId)), ahora = Date.now();
+  const actual = clienteId;
+  clientes = clientes.filter((c) => !ids.has(c.id));
+  facturas = facturas.filter((f) => !ids.has(f.clienteId));
+  fq.forEach((f) => (borradas[f.id] = ahora));
+  if (ids.has(clienteId)) clienteId = null;
+  guardarTodo();
+  $("#dlgQuitarCli").close(); if ($("#dlgCliente").open) $("#dlgCliente").close();
+  if (CON_CLIENTE.includes(vista) && !clienteId) location.hash = "clientes";
+  render();
+  toast(cs.length === 1 ? `${cs[0].nombre} quitado` : `${cs.length} clientes quitados`, { texto: "Deshacer", fn: () => {
+    clientes = clientes.concat(cs).sort((a, b) => (orden.get(a.id) ?? 1e9) - (orden.get(b.id) ?? 1e9));
+    facturas = facturas.concat(fq); fq.forEach((f) => delete borradas[f.id]);
+    if (!clienteId && ids.has(actual)) clienteId = actual;
+    guardarTodo(); render(); toast("Listo, se deshizo");
+  } });
+});
+$("#btnBorrarCliente").onclick = () => { if (editCliente) abrirQuitar(editCliente.id); };
+$("#btnQuitarClientes").onclick = () => abrirQuitar();
+$("#btnQuitarClientesV").onclick = () => abrirQuitar();
 
 // =====================================================================
 //  Captura: lectura de archivos (QR → texto → manual)
@@ -894,7 +944,8 @@ function desdeLectura(d, archivo) {
   const cl = cliente();
   const rnc = soloDigitos(d.rnc);
   const f = aplicarMemoria(nuevaFactura({
-    origen: d.origen, suplidor: d.suplidor || "", rnc, tipoId: rnc.length === 11 ? "2" : "1",
+    // El nombre guardado del suplidor manda sobre lo que adivina el lector de texto
+    origen: d.origen, suplidor: sup[rnc] || d.suplidor || "", rnc, tipoId: rnc.length === 11 ? "2" : "1",
     ncf: d.ncf || "", ncfMod: d.ncfMod || "", fecha: d.fecha || "", total: n(d.total),
     itbis: n(d.itbis), propina: n(d.propina), itbisRet: n(d.itbisRet), qrUrl: d.qrUrl || "",
     rncComprador: soloDigitos(d.rncComprador),
@@ -978,22 +1029,60 @@ $("#mManual").onclick = () => abrirFactura(null);
 const rp = $("#rapido");
 llenarSelect(rp.tipoBS, TIPOS_BS); llenarSelect(rp.formaPago, FORMAS_PAGO);
 let rafaga = false, escaneando = false, rfCuenta = 0, rfF = null, rfCalc = "18", rfDestinoCliente = null;
+let camara = null, guardadosRafaga = new Set(), _abriendo = null, zoomNivel = 1;
 
 $("#mRafaga").onclick = () => {
-  rafaga = true; rfCuenta = 0; $("#rfContador").textContent = "0 guardadas";
+  rafaga = true; rfCuenta = 0; guardadosRafaga = new Set(); $("#rfContador").textContent = "0 guardadas";
   $("#dlgQR").showModal(); escanear();
 };
+const ESTADO_BUSCAR = "Pon el código QR dentro del cuadro";
+// La cámara se abre una sola vez por ráfaga: entre factura y factura solo se pausa la búsqueda
 async function escanear() {
   rp.hidden = true; escaneando = true;
-  $("#estadoQR").textContent = "Pon el código QR dentro del cuadro";
-  try { await escanerEnVivo($("#video"), alLeerQR, () => rafaga && escaneando); }
-  catch { $("#estadoQR").textContent = "No se pudo abrir la cámara. Permite el acceso, o usa “Foto” para tomar una."; }
+  $("#estadoQR").textContent = ESTADO_BUSCAR;
+  if (camara && camara.activo) return;
+  if (_abriendo) return _abriendo;
+  _abriendo = (async () => {
+    try {
+      camara = await escanerEnVivo($("#video"), alLeerQR, {
+        vivo: () => rafaga, buscando: () => rafaga && escaneando,
+        alInvalido: () => { $("#estadoQR").textContent = "Ese QR no es de una factura electrónica"; setTimeout(() => escaneando && ($("#estadoQR").textContent = ESTADO_BUSCAR), 1800); },
+      });
+      if (!rafaga) { camara.parar(); camara = null; return; }
+      $("#btnLinterna").hidden = !camara.puedeLinterna; $("#btnLinterna").setAttribute("aria-pressed", "false");
+      zoomNivel = 1; $("#btnZoom").hidden = !(camara.zoomMax >= 2); $("#btnZoom b").textContent = "1×";
+    } catch { $("#estadoQR").textContent = "No se pudo abrir la cámara. Permite el acceso, o usa “Foto” para tomar una."; }
+    finally { _abriendo = null; }
+  })();
+  return _abriendo;
+}
+function apagarCamara() { if (camara) { camara.parar(); camara = null; } $("#btnLinterna").hidden = $("#btnZoom").hidden = true; }
+$("#btnLinterna").onclick = (e) => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); if (camara) camara.linterna(on); };
+$("#btnZoom").onclick = () => {
+  if (!camara) return;
+  zoomNivel = zoomNivel >= Math.min(3, camara.zoomMax) ? Math.max(1, camara.zoomMin) : zoomNivel + 1;
+  camara.zoom(zoomNivel); $("#btnZoom b").textContent = `${zoomNivel}×`;
+};
+// Pitido corto al leer (sin archivos de sonido)
+let _audio;
+function pitido() {
+  try {
+    _audio = _audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = _audio.createOscillator(), g = _audio.createGain(), t0 = _audio.currentTime;
+    o.type = "sine"; o.frequency.value = 1320; g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+    o.connect(g).connect(_audio.destination); o.start(t0); o.stop(t0 + 0.13);
+  } catch {}
 }
 function alLeerQR(valor) {
+  if (!escaneando) return;
+  const d = interpretarQR(valor); if (!d) return;
+  // La misma factura que se acaba de guardar sigue frente a la cámara: no se vuelve a abrir
+  const clave = `${d.rnc}|${d.ncf}`;
+  if (guardadosRafaga.has(clave)) { $("#estadoQR").textContent = "Esa ya la leíste. Pasa a la siguiente."; return; }
   escaneando = false;
-  if (navigator.vibrate) navigator.vibrate(50);
-  const d = interpretarQR(valor);
-  if (!d) { $("#estadoQR").textContent = "Ese QR no es de una factura electrónica"; setTimeout(() => rafaga && escanear(), 1400); return; }
+  if (navigator.vibrate) navigator.vibrate(40);
+  pitido(); reanimar($("#mira"), "leido");
   rfF = desdeLectura(d); rfDestinoCliente = null;
   rfCalc = rfF._calc || "18";
   pintarRapido();
@@ -1001,6 +1090,10 @@ function alLeerQR(valor) {
 function pintarRapido() {
   const f = rfF;
   rp.suplidor.value = f.suplidor; rp.tipoBS.value = f.tipoBS; rp.formaPago.value = f.formaPago;
+  // Suplidor que la app no conoce: se pide el nombre una sola vez
+  const nuevo = !sup[soloDigitos(f.rnc)];
+  $("#rpNuevo").hidden = !nuevo; rp.suplidor.classList.toggle("nuevo", nuevo);
+  $("#dlSuplidoresRp").innerHTML = Object.values(sup).map((s) => `<option value="${esc(s)}">`).join("");
   const tc = tipoComprobante(f.ncf);
   $("#rpMeta").textContent = `RNC ${f.rnc}   ${f.ncf}${tc ? " (" + tc.nombre + ")" : ""}   ${fechaCorta(f.fecha)}`;
   recalcularRapido();
@@ -1045,14 +1138,15 @@ rp.onsubmit = (e) => {
   const f = leerRapido();
   const cl = clientes.find((c) => c.id === f.clienteId);
   recordar(f, cl); facturas.push(limpiar(f)); guardarTodo();
+  guardadosRafaga.add(`${f.rnc}|${f.ncf}`);
   rfCuenta++; $("#rfContador").textContent = `${rfCuenta} guardada${rfCuenta === 1 ? "" : "s"}`;
   escanear();
 };
-$("#rpSaltar").onclick = () => escanear();
+$("#rpSaltar").onclick = () => { if (rfF) guardadosRafaga.add(`${rfF.rnc}|${rfF.ncf}`); escanear(); };
 $("#rpCompleta").onclick = () => { const f = leerRapido(); terminarRafaga(); abrirFactura(null, f); };
-function terminarRafaga() { rafaga = false; escaneando = false; if ($("#dlgQR").open) $("#dlgQR").close(); render(); }
+function terminarRafaga() { rafaga = false; escaneando = false; apagarCamara(); if ($("#dlgQR").open) $("#dlgQR").close(); render(); }
 $("#btnTerminar").onclick = () => { terminarRafaga(); if (rfCuenta) toast(`${rfCuenta} factura${rfCuenta === 1 ? "" : "s"} guardada${rfCuenta === 1 ? "" : "s"} por QR`); };
-$("#dlgQR").addEventListener("close", () => { rafaga = false; escaneando = false; });
+$("#dlgQR").addEventListener("close", () => { rafaga = false; escaneando = false; apagarCamara(); });
 $("#fileFoto").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; terminarRafaga(); if (f) procesarLote([f]); };
 
 // =====================================================================
@@ -1444,9 +1538,112 @@ $("#fileImport").onchange = async (e) => {
 //  Ajustes
 // =====================================================================
 $("#btnEditarCliente").onclick = () => abrirCliente(clienteId);
+// =====================================================================
+//  Suplidores: lista para añadir, corregir, quitar o pegar desde Excel
+//  sup = { rnc: nombre }. El QR del e-CF no trae el nombre; sale de aquí.
+// =====================================================================
+const rncValido = (r) => r.length === 9 || r.length === 11;
+const usosSup = (rnc) => facturas.filter((f) => soloDigitos(f.rnc) === rnc).length;
+function pintarSuplidores() {
+  const q = $("#buscarSup").value.toLowerCase().trim(), qd = soloDigitos(q);
+  const lista = Object.entries(sup).filter(([r, nm]) => !q || nm.toLowerCase().includes(q) || (qd && r.includes(qd)))
+    .sort((a, b) => a[1].localeCompare(b[1], "es"));
+  const total = Object.keys(sup).length;
+  $("#supCuenta").textContent = total ? `${total}` : "";
+  $("#btnOlvidarSup").hidden = !total;
+  $("#listaSup").innerHTML = lista.map(([r, nm]) => { const u = usosSup(r); return `<button class="cli" data-sup="${r}">
+      <span class="cl-av" style="${tinte(r)}">${esc(iniciales(nm))}</span>
+      <span style="min-width:0"><span class="nom">${esc(nm)}</span><span class="sub mono">${esc(r)}${u ? ` · ${u} factura${u === 1 ? "" : "s"}` : ""}</span></span>
+      <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`; }).join("")
+    || `<p class="nota">${total ? "Ningún suplidor coincide." : "Todavía no hay suplidores. Se guardan solos al escribir el nombre en una factura, o añádelos aquí."}</p>`;
+}
+function abrirSuplidores() { $("#buscarSup").value = ""; pintarSuplidores(); $("#dlgSuplidores").showModal(); }
+$("#btnSuplidores").onclick = abrirSuplidores;
+$("#btnCerrarSup").onclick = () => $("#dlgSuplidores").close();
+$("#buscarSup").oninput = pintarSuplidores;
+$("#dlgSuplidores").addEventListener("click", (e) => {
+  if (e.target === $("#dlgSuplidores")) return $("#dlgSuplidores").close();
+  const b = e.target.closest("[data-sup]"); if (b) abrirSup(b.dataset.sup);
+});
+
+let supEditando = null;
+const frmS = $("#frmSup");
+function abrirSup(rnc, nombre = "") {
+  supEditando = rnc && sup[rnc] != null ? rnc : null;
+  frmS.rnc.value = rnc || ""; frmS.nombre.value = supEditando ? sup[rnc] : nombre;
+  $$("[data-se]").forEach((x) => (x.textContent = ""));
+  $("#supTitulo").textContent = supEditando ? "Editar suplidor" : "Añadir suplidor";
+  $("#btnBorrarSup").hidden = !supEditando;
+  const u = supEditando ? usosSup(rnc) : 0;
+  $("#supNota").hidden = !u; $("#supNota").textContent = u ? `Si cambias el nombre, también se corrige en ${u === 1 ? "su factura" : `sus ${u} facturas`}.` : "";
+  $("#dlgSup").showModal();
+  setTimeout(() => (supEditando || rnc ? frmS.nombre : frmS.rnc).focus(), 60);
+}
+$("#btnNuevoSup").onclick = () => abrirSup(null);
+$("#btnCancelarSup").onclick = () => $("#dlgSup").close();
+frmS.rnc.addEventListener("input", () => {
+  const r = soloDigitos(frmS.rnc.value);
+  if (!supEditando && rncValido(r) && sup[r]) $("[data-se=rnc]").textContent = `Ya está guardado como “${sup[r]}”. Si guardas, se cambia el nombre.`;
+  else $("[data-se=rnc]").textContent = "";
+});
+frmS.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const r = soloDigitos(frmS.rnc.value), nm = frmS.nombre.value.trim().replace(/\s+/g, " ");
+  if (!rncValido(r)) { $("[data-se=rnc]").textContent = "El RNC lleva 9 dígitos y la cédula 11."; reanimar(frmS.rnc, "sacude"); return; }
+  if (!nm) { $("[data-se=nombre]").textContent = "Escribe el nombre."; reanimar(frmS.nombre, "sacude"); return; }
+  const antes = sup[r] || "";
+  if (supEditando && supEditando !== r) delete sup[supEditando]; // le cambiaron el RNC
+  sup[r] = nm;
+  // Corrige el nombre en las facturas de ese RNC que tenían el nombre viejo o ninguno
+  let cambiadas = 0;
+  facturas.forEach((f) => { if (soloDigitos(f.rnc) === r && f.suplidor !== nm && (!f.suplidor || f.suplidor === antes)) { f.suplidor = nm; f.modificada = Date.now(); cambiadas++; } });
+  guardarTodo(); $("#dlgSup").close(); pintarSuplidores(); render();
+  toast(`Suplidor guardado${cambiadas ? ` · ${cambiadas} factura${cambiadas === 1 ? "" : "s"} corregida${cambiadas === 1 ? "" : "s"}` : ""}`);
+});
+$("#btnBorrarSup").onclick = async () => {
+  const r = supEditando; if (!r) return;
+  if (!(await confirmar(`¿Quitar a “${sup[r]}” de la lista? Sus facturas no se borran; la próxima vez que lo leas habrá que escribir el nombre.`, "Quitar", true))) return;
+  const nm = sup[r]; delete sup[r]; clientes.forEach((c) => c.memo && delete c.memo[r]);
+  guardarTodo(); $("#dlgSup").close(); pintarSuplidores(); renderAjustes();
+  toast("Suplidor quitado", { texto: "Deshacer", fn: () => { sup[r] = nm; guardarTodo(); pintarSuplidores(); renderAjustes(); } });
+};
+
+// Pegar una lista: dos columnas copiadas de Excel (tabulador), o "RNC, nombre" / "RNC; nombre" / "nombre RNC"
+function leerListaSup(texto) {
+  const ok = [], malas = [];
+  String(texto || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+    const partes = l.split(/\t|;|,(?=\s*\D)|\s{2,}|\s+[|-]\s+/).map((x) => x.trim()).filter(Boolean);
+    let r = "", nm = "";
+    const iR = partes.findIndex((x) => rncValido(soloDigitos(x)) && /^[\d\s-]+$/.test(x));
+    if (iR >= 0) { r = soloDigitos(partes[iR]); nm = partes.filter((_, i) => i !== iR).join(" ").trim(); }
+    else { const m = l.match(/(\d[\d-]{8,12}\d)/); if (m && rncValido(soloDigitos(m[1]))) { r = soloDigitos(m[1]); nm = l.replace(m[1], "").replace(/^[\s,;:|-]+|[\s,;:|-]+$/g, ""); } }
+    if (/^(RNC|C[EÉ]DULA)$/i.test(partes[0] || "")) return; // fila de títulos
+    if (r && nm) ok.push([r, nm.replace(/\s+/g, " ").slice(0, 80)]); else malas.push(l);
+  });
+  return { ok, malas };
+}
+function resumenPegar() {
+  const { ok, malas } = leerListaSup($("#frmPegarSup").lista.value);
+  const nuevos = ok.filter(([r]) => !sup[r]).length;
+  $("#pegarResumen").textContent = !ok.length && !malas.length ? "" :
+    `${ok.length} suplidor${ok.length === 1 ? "" : "es"} listo${ok.length === 1 ? "" : "s"} (${nuevos} nuevo${nuevos === 1 ? "" : "s"}, ${ok.length - nuevos} se actualiza${ok.length - nuevos === 1 ? "" : "n"})${malas.length ? ` · ${malas.length} línea${malas.length === 1 ? "" : "s"} sin RNC válido se omite${malas.length === 1 ? "" : "n"}` : ""}`;
+  $("#btnOkPegar").disabled = !ok.length;
+}
+$("#btnPegarSup").onclick = () => { $("#frmPegarSup").reset(); resumenPegar(); $("#dlgPegarSup").showModal(); };
+$("#btnCancelarPegar").onclick = () => $("#dlgPegarSup").close();
+$("#frmPegarSup").lista.addEventListener("input", resumenPegar);
+$("#frmPegarSup").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const { ok } = leerListaSup($("#frmPegarSup").lista.value); if (!ok.length) return;
+  ok.forEach(([r, nm]) => (sup[r] = nm));
+  facturas.forEach((f) => { const r = soloDigitos(f.rnc); if (!f.suplidor && sup[r]) { f.suplidor = sup[r]; f.modificada = Date.now(); } });
+  guardarTodo(); $("#dlgPegarSup").close(); pintarSuplidores(); render();
+  toast(`${ok.length} suplidor${ok.length === 1 ? "" : "es"} agregado${ok.length === 1 ? "" : "s"}`);
+});
+
 $("#btnOlvidarSup").onclick = async () => {
   if (!(await confirmar("¿Olvidar todos los suplidores recordados? Las facturas no se borran.", "Olvidar", true))) return;
-  sup = {}; clientes.forEach((c) => (c.memo = {})); guardarTodo(); render(); toast("Suplidores olvidados");
+  sup = {}; clientes.forEach((c) => (c.memo = {})); guardarTodo(); render(); pintarSuplidores(); toast("Suplidores olvidados");
 };
 $("#chkOcrQR").onchange = (e) => { cfg.ocrConQR = e.target.checked; guardarTodo(); };
 $("#btnOffline").onclick = async () => {
@@ -1566,6 +1763,7 @@ function desbloquear() {
   document.documentElement.removeAttribute("data-bloqueada");
   $("#dlgBloqueo").close();
   moverIndicador();
+  if (!cfg.bienvenida && !clientes.length && !$("#dlgBienvenida").open) $("#dlgBienvenida").showModal();
 }
 // No se cierra con Escape ni con el botón atrás
 $("#dlgBloqueo").addEventListener("cancel", (e) => e.preventDefault());
@@ -1700,7 +1898,8 @@ $("#selAutoBloqueo").onchange = (e) => { cfg.autoBloqueo = +e.target.value; guar
       if (r) toast("Contraseña creada");
     }
   }
-  if (!cfg.bienvenida && !clientes.length) $("#dlgBienvenida").showModal();
+  // Con contraseña, la bienvenida espera a que se desbloquee (nunca se pone encima de la pantalla de bloqueo)
+  if (!bloqueada && !cfg.bienvenida && !clientes.length) $("#dlgBienvenida").showModal();
   // Pedir que el navegador no borre los datos (en apps instaladas casi siempre lo concede)
   try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch {}
 })().catch((e) => pantallaError(e && e.message ? e.message : e));
